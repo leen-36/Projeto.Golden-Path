@@ -7,6 +7,10 @@ const port = 3000;
 app.use(express.json());
 app.use(express.static(__dirname)); // Mantém seus arquivos HTML/CSS acessíveis
 
+app.use(
+    express.static(path.join(__dirname, "..", "Código_Professor"))
+);
+
 app.post('/login', (req, res) => {
     try {
         const { user, senha, tipo } = req.body;

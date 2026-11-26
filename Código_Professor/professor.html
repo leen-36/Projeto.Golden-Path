@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Golden-Path | Painel do Professor</title>
+  <link rel="stylesheet" href="/professor/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#inicio">
+      <span class="brand-mark">G</span>
+      <span><b>GOLDEN-PATH</b><small>ÁREA DO PROFESSOR</small></span>
+    </a>
+
+    <div class="teacher-mini">
+      <img id="avatar-mini" class="avatar" alt="Foto do professor">
+      <div><small>PROFESSOR(A)</small><strong id="nome-mini">Professor(a)</strong></div>
+    </div>
+
+    <nav class="main-nav" aria-label="Menu principal">
+      <button class="nav-item active" data-page="overview">▦ <span>Visão geral</span></button>
+      <button class="nav-item" data-page="students">♙ <span>Estudantes</span></button>
+      <button class="nav-item" data-page="calendar">▦ <span>Calendário</span></button>
+      <button class="nav-item" data-page="classes">◷ <span>Minhas aulas</span></button>
+      <button class="nav-item" data-page="notes">☷ <span>Bloco de notas</span><i id="task-count">0</i></button>
+      <button class="nav-item" data-page="chat">✉ <span>Comunicação</span></button>
+      <button class="nav-item" data-page="settings">⚙ <span>Configurações</span></button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <p>Seu trabalho transforma possibilidades em conquistas.</p>
+      <a href="/">↗ Voltar ao login</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">GOLDEN-PATH / PROFESSOR</p>
+        <h1 id="page-title">Bom dia, professor(a)!</h1>
+        <p id="page-subtitle">Cada pequeno avanço constrói uma grande conquista.</p>
+      </div>
+      <div class="today-chip"><span>HOJE</span><strong id="today-date">—</strong></div>
+    </header>
+
+    <!-- VISÃO GERAL -->
+    <section class="page active" id="page-overview">
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SUAS TURMAS</p>
+            <h2>Escolha uma série e uma turma</h2>
+          </div>
+          <span class="pill">ACESSO CONTROLADO</span>
+        </div>
+        <div class="series-grid" id="series-grid"></div>
+        <div id="class-choices" class="class-choices" hidden></div>
+      </section>
+
+      <section id="overview-data" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">TURMA SELECIONADA</p>
+            <h2 id="overview-class-title">Turma 3º A — Técnico</h2>
+            <p>Indicadores gerais demonstrativos da turma.</p>
+          </div>
+          <button class="button secondary" id="change-class">Trocar turma</button>
+        </div>
+
+        <nav class="section-tabs" aria-label="Informações da turma">
+          <button class="tab active" data-overview-tab="overview">Visão geral</button>
+          <button class="tab" data-overview-tab="grades">Notas dos alunos(as)</button>
+          <button class="tab" data-overview-tab="attendance">Presença da turma</button>
+          <button class="tab" data-overview-tab="report">Boletim</button>
+        </nav>
+
+        <div class="overview-tab-panel" id="overview-overview">
+          <p class="demo-notice">Dados fictícios para demonstração. Não representam registros oficiais.</p>
+          <div class="stats-grid">
+            <article class="stat-card"><span>Média geral da turma</span><strong id="class-average">—</strong><small>Calculada a partir dos exemplos</small></article>
+            <article class="stat-card"><span>Estudantes</span><strong id="class-count">—</strong><small>Lista demonstrativa</small></article>
+            <article class="stat-card"><span>Presença média</span><strong id="class-attendance">—</strong><small>Calculada a partir dos exemplos</small></article>
+            <article class="stat-card"><span>Faltas registradas</span><strong id="class-absences">—</strong><small>Dados demonstrativos</small></article>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel chart-panel">
+              <h3 class="highlight-title">Desempenho da turma</h3>
+              <p class="muted">Média ilustrativa por estudante.</p>
+              <canvas id="grade-chart" aria-label="Gráfico de desempenho" role="img"></canvas>
+            </article>
+
+            <article class="panel chart-panel summary-chart-panel">
+              <h3 class="highlight-title">Resumo geral</h3>
+              <p class="muted">Distribuição demonstrativa das informações do painel.</p>
+              <p class="demo-notice">Percentuais ilustrativos, totalizando 100%.</p>
+              <canvas id="pie-chart" aria-label="Resumo em gráfico de rosca" role="img"></canvas>
+              <div id="pie-legend" class="pie-legend"></div>
+            </article>
+          </div>
+        </div>
+
+        <div class="overview-tab-panel" id="overview-grades" hidden>
+          <article class="panel">
+            <h3 class="highlight-title">Notas dos estudantes</h3>
+            <p class="demo-notice">Notas fictícias por componente curricular.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Estudante</th><th>1º bimestre</th><th>2º bimestre</th><th>3º bimestre</th><th>Média parcial</th></tr></thead>
+                <tbody id="class-grades-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="overview-tab-panel" id="overview-attendance" hidden>
+          <div class="stats-grid attendance-summary">
+            <article class="stat-card"><span>Faltas da turma</span><strong id="attendance-total-absences">—</strong><small>Soma demonstrativa</small></article>
+            <article class="stat-card"><span>Total de aulas contabilizadas</span><strong id="attendance-total-lessons">—</strong><small>Somatório por estudante</small></article>
+            <article class="stat-card"><span>Presença média</span><strong id="attendance-mean">—</strong><small>Dados demonstrativos</small></article>
+          </div>
+
+          <article class="panel">
+            <h3 class="highlight-title">Presenças por componente</h3>
+            <p class="muted">Faltas e porcentagens de presença por disciplina.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Componente curricular</th><th>Faltas</th><th>Aulas contabilizadas</th><th>% de presença</th></tr></thead>
+                <tbody id="class-attendance-table"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3 class="highlight-title">Últimos registros de falta</h3>
+            <p class="muted">Eventos de exemplo, apenas para ilustrar a interface.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Data</th><th>Estudante</th><th>Aulas</th><th>Registro</th></tr></thead>
+                <tbody id="class-recent-absences"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="overview-tab-panel" id="overview-report" hidden>
+          <article class="panel">
+            <h3 class="highlight-title">Boletim e avaliações da turma</h3>
+            <p class="demo-notice">Médias fictícias por componente. Bimestres não preenchidos aparecem como traço.</p>
+            <div class="table-wrap">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th rowspan="2">Componente curricular</th>
+                    <th>1º bimestre</th><th>2º bimestre</th><th>3º bimestre</th><th>4º bimestre</th><th>Conselho final</th>
+                  </tr>
+                  <tr>
+                    <th>Média da turma</th><th>Média da turma</th><th>Média da turma</th><th>Média da turma</th><th>Média anual</th>
+                  </tr>
+                </thead>
+                <tbody id="class-report-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- ESTUDANTES -->
+    <section class="page" id="page-students" hidden>
+      <article class="panel">
+        <label for="student-search">Pesquisar estudante pelo nome</label>
+        <input id="student-search" type="search" placeholder="Digite o nome do estudante..." autocomplete="off">
+        <p class="muted">Selecione um resultado para consultar os dados individuais.</p>
+        <div id="student-results" class="student-list"></div>
+      </article>
+
+      <section id="student-detail" class="student-detail" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">PERFIL DO ESTUDANTE</p><h2 id="detail-name">Estudante</h2><p id="detail-class">Turma</p></div>
+          <button class="button secondary" id="close-student">Fechar perfil</button>
+        </div>
+
+        <nav class="section-tabs" aria-label="Informações individuais">
+          <button class="tab active" data-student-tab="overview">Visão geral</button>
+          <button class="tab" data-student-tab="grades">Notas</button>
+          <button class="tab" data-student-tab="attendance">Presença</button>
+          <button class="tab" data-student-tab="report">Boletim</button>
+        </nav>
+
+        <div class="student-tab-panel" id="student-overview">
+          <p class="demo-notice">Dados demonstrativos deste perfil.</p>
+          <div class="stats-grid">
+            <article class="stat-card"><span>Média parcial</span><strong id="detail-average">—</strong></article>
+            <article class="stat-card"><span>Presença</span><strong id="detail-attendance">—</strong></article>
+            <article class="stat-card"><span>Faltas</span><strong id="detail-absences">—</strong></article>
+          </div>
+          <article class="panel">
+            <h3 class="highlight-title">Informações do cadastro</h3>
+            <div class="profile-fields">
+              <div><small>Nome completo</small><strong id="detail-fullname">—</strong></div>
+              <div><small>Turma</small><strong id="detail-class-info">—</strong></div>
+              <div><small>RA</small><strong id="detail-ra">—</strong></div>
+              <div><small>E-mail</small><strong id="detail-email">—</strong></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="student-tab-panel" id="student-grades" hidden>
+          <article class="panel">
+            <h3 class="highlight-title">Desempenho por componente</h3>
+            <p class="muted">Notas fictícias dos três primeiros bimestres.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Componente</th><th>1º bimestre</th><th>2º bimestre</th><th>3º bimestre</th><th>Média parcial</th></tr></thead>
+                <tbody id="detail-grade-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="student-tab-panel" id="student-attendance" hidden>
+          <div class="attendance-profile-grid">
+            <div class="attendance-summary-cards">
+              <article class="stat-card">
+                <span>Faltas no período</span><strong id="detail-absence-count">—</strong>
+                <small id="detail-lesson-count">— aulas contabilizadas</small>
+              </article>
+              <article class="stat-card">
+                <span>Presença geral</span><strong id="detail-presence-percent">—</strong>
+                <small>Percentual demonstrativo</small>
+              </article>
+              <article class="panel">
+                <h3 class="highlight-title">Últimos dias com falta</h3>
+                <div id="student-recent-absences" class="recent-absence-list"></div>
+              </article>
+            </div>
+
+            <article class="panel">
+              <h3 class="highlight-title">Presenças por componente</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Componente</th><th>Faltas</th><th>% presença</th></tr></thead>
+                  <tbody id="student-attendance-table"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="student-tab-panel" id="student-report" hidden>
+          <article class="panel">
+            <h3 class="highlight-title">Boletim e avaliações</h3>
+            <p class="demo-notice">Valores fictícios. A média da turma serve apenas para comparação de demonstração.</p>
+            <div class="table-wrap">
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th rowspan="2">Componente curricular</th>
+                    <th colspan="2">1º bimestre</th>
+                    <th colspan="2">2º bimestre</th>
+                    <th colspan="2">3º bimestre</th>
+                    <th colspan="2">4º bimestre</th>
+                    <th colspan="2">Conselho final</th>
+                  </tr>
+                  <tr>
+                    <th>Média do aluno</th><th>Média da turma</th>
+                    <th>Média do aluno</th><th>Média da turma</th>
+                    <th>Média do aluno</th><th>Média da turma</th>
+                    <th>Média do aluno</th><th>Média da turma</th>
+                    <th>Média do aluno</th><th>Média da turma</th>
+                  </tr>
+                </thead>
+                <tbody id="detail-report-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <!-- CALENDÁRIO: O TÍTULO DA PÁGINA JÁ ESTÁ NO CABEÇALHO -->
+    <section class="page" id="page-calendar" hidden>
+      <section class="panel">
+        <p class="muted">Consulte feriados, anotações datadas e lembretes.</p>
+        <div class="calendar-toolbar">
+          <button class="button secondary" id="prev-month" aria-label="Mês anterior">←</button>
+          <h2 id="calendar-month">Mês</h2>
+          <button class="button secondary" id="next-month" aria-label="Próximo mês">→</button>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+        <div class="calendar-legend"><span class="legend-holiday">Feriado</span><span class="legend-reminder">Lembrete ou anotação</span><span class="legend-today">Hoje</span></div>
+        <p id="selected-date-label" class="selection-summary">Selecione uma data.</p>
+      </section>
+
+      <section class="panel">
+        <h3 class="highlight-title">Adicionar lembrete ao calendário</h3>
+        <form id="calendar-reminder-form" class="form-grid">
+          <label>Título<input id="calendar-reminder-title" required maxlength="120" placeholder="Ex.: Entregar notas"></label>
+          <label>Data<input id="calendar-reminder-date" type="date" required></label>
+          <label>Descrição<input id="calendar-reminder-description" maxlength="250" placeholder="Detalhes opcionais"></label>
+          <button class="button primary" type="submit">Salvar lembrete</button>
+        </form>
+        <div id="calendar-reminder-list" class="item-list"></div>
+      </section>
+    </section>
+
+    <!-- AULAS: SEM REPETIR O TÍTULO DO CABEÇALHO -->
+    <section class="page" id="page-classes" hidden>
+      <section class="panel">
+        <p class="muted">Grade demonstrativa, ajustável aos horários reais.</p>
+        <div class="class-schedule-toolbar">
+          <label>Data<input id="schedule-date" type="date"></label>
+          <button class="button secondary" id="schedule-notification">Ativar aviso de fim de aula</button>
+        </div>
+        <p id="lesson-status" class="lesson-status" role="status">Acompanhe sua grade de aulas.</p>
+        <div id="lesson-list" class="lesson-list"></div>
+        <p class="muted">Para receber notificações, mantenha o painel aberto e permita notificações no navegador.</p>
+      </section>
+    </section>
+
+    <!-- BLOCO DE NOTAS -->
+    <section class="page" id="page-notes" hidden>
+      <section class="panel">
+        <h3 id="note-form-title" class="highlight-title">Nova anotação ou tarefa</h3>
+        <form id="note-form" class="form-grid">
+          <input id="note-id" type="hidden">
+          <label>Título<input id="note-title" required maxlength="120" placeholder="Ex.: Corrigir avaliações"></label>
+          <label>Descrição<textarea id="note-description" rows="3" placeholder="Escreva os detalhes..."></textarea></label>
+          <label>Data do lembrete<input id="note-date" type="date"></label>
+          <label class="checkbox-label"><input id="note-is-task" type="checkbox"> É uma tarefa</label>
+          <div class="form-actions">
+            <button class="button primary" type="submit">Salvar</button>
+            <button class="button secondary" type="button" id="cancel-note-edit" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel">
+        <h3 class="highlight-title">Minhas anotações e tarefas</h3>
+        <div id="notes-list" class="item-list"></div>
+      </section>
+    </section>
+
+    <!-- COMUNICAÇÃO -->
+    <section class="page" id="page-chat" hidden>
+      <div class="chat-grid">
+        <article class="panel">
+          <h3 class="highlight-title">Preparar e-mail</h3>
+          <form id="email-form" class="form-grid">
+            <label>Destinatário<input id="email-to" type="email" required placeholder="destinatario@exemplo.com"></label>
+            <label>Assunto<input id="email-subject" required maxlength="150" placeholder="Assunto da mensagem"></label>
+            <label>Mensagem<textarea id="email-body" rows="5" required placeholder="Digite sua mensagem..."></textarea></label>
+            <button class="button primary" type="submit">Preparar e-mail</button>
+          </form>
+        </article>
+        <article class="panel">
+          <h3 class="highlight-title">Aplicativos de comunicação</h3>
+          <a class="button primary link-button" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer">Abrir Microsoft Teams ↗</a>
+          <a class="button secondary link-button" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">Abrir WhatsApp Web ↗</a>
+          <div class="security-note"><b>Chat interno</b><p>Mensagens internas entre usuários exigem autenticação e um serviço conectado ao servidor.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONFIGURAÇÕES: SEM REPETIR O TÍTULO DO CABEÇALHO -->
+    <section class="page" id="page-settings" hidden>
+      <div class="settings-grid">
+        <article class="panel">
+          <h3>1. Tema</h3>
+          <label>Aparência
+            <select id="theme-select">
+              <option value="device">Seguir dispositivo</option>
+              <option value="dark">Escuro</option>
+              <option value="light">Claro</option>
+            </select>
+          </label>
+        </article>
+
+        <article class="panel">
+          <h3>2. Cor de destaque</h3>
+          <div class="color-options" id="color-options">
+            <button type="button" data-color="#8b3fc7" style="--swatch:#8b3fc7" aria-label="Roxo"></button>
+            <button type="button" data-color="#2f9e55" style="--swatch:#2f9e55" aria-label="Verde"></button>
+            <button type="button" data-color="#e6b91e" style="--swatch:#e6b91e" aria-label="Amarelo"></button>
+            <button type="button" data-color="#ed8427" style="--swatch:#ed8427" aria-label="Laranja"></button>
+            <button type="button" data-color="#65c9ef" style="--swatch:#65c9ef" aria-label="Azul claro"></button>
+            <button type="button" data-color="#2256b5" style="--swatch:#2256b5" aria-label="Azul escuro"></button>
+            <button type="button" data-color="#d93434" style="--swatch:#d93434" aria-label="Vermelho"></button>
+            <button type="button" data-color="#e66caa" style="--swatch:#e66caa" aria-label="Rosa"></button>
+            <button type="button" data-color="#805334" style="--swatch:#805334" aria-label="Marrom"></button>
+          </div>
+          <p id="color-name" class="muted">Cor selecionada</p>
+        </article>
+
+        <article class="panel profile-settings">
+          <h3>3. Perfil do professor</h3>
+          <div class="profile-edit-top">
+            <img class="avatar large" id="profile-avatar" alt="Foto do professor">
+            <div><strong id="profile-name-preview">Professor(a)</strong><p class="muted">Dados exibidos neste painel.</p></div>
+            <label class="button secondary upload-button">Alterar foto<input id="profile-photo" type="file" accept="image/*" hidden></label>
+          </div>
+          <form id="profile-form" class="form-grid">
+            <label>Nome do professor<input id="profile-name" required maxlength="100"></label>
+            <label>E-mail<input id="profile-email" type="email" placeholder="professor@exemplo.com"></label>
+            <button class="button primary" type="submit">Salvar dados exibidos</button>
+          </form>
+          <div class="security-note"><b>Trocar e-mail ou senha</b><p>A alteração real das credenciais depende da integração com o servidor/Supabase.</p></div>
+        </article>
+
+        <article class="panel">
+          <h3>4. Acessibilidade</h3>
+          <label>Tamanho da letra
+            <select id="font-size-select">
+              <option value="normal">Normal</option>
+              <option value="large">Grande</option>
+              <option value="larger">Muito grande</option>
+            </select>
+          </label>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer"><span>GOLDEN-PATH</span><span>Aprender, acompanhar, evoluir.</span></footer>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/professor/script.js"></script>
+</body>
+</html>

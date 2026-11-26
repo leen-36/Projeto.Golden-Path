@@ -1908,42 +1908,62 @@
         }
 
 
-        .back-btn {
+/* =====================================================
+   BOTÕES INFERIORES DO LOGIN
+===================================================== */
 
-            margin-top:
-                12px;
+.login-action-buttons {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    margin-top: 12px;
+}
 
-            padding:
-                8px;
+.login-action-buttons .back-btn,
+.login-action-buttons .create-account-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 8px;
 
-            font-family:
-                var(--fonte-texto);
+    font-family: var(--fonte-texto);
+    font-size: 0.8rem;
+    font-weight: 800;
 
-            font-size:
-                0.8rem;
+    color: #FFFFFF;
+    background: #71AF28;
 
-            font-weight:
-                800;
+    border: 3px solid #42210B;
+    border-radius: 9px;
 
-            color:
-                #FFFFFF;
+    cursor: pointer;
+    box-sizing: border-box;
 
-            background:
-                transparent;
+    box-shadow: 0 4px 0 #31520D;
+    text-decoration: none;
+    text-shadow: none;
 
-            border:
-                none;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
 
-            cursor:
-                pointer;
+.login-action-buttons .back-btn:hover,
+.login-action-buttons .create-account-btn:hover {
+    filter: brightness(1.08);
+}
 
-            text-decoration:
-                underline;
+.login-action-buttons .back-btn:active,
+.login-action-buttons .create-account-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #31520D;
+}
 
-            text-shadow:
-                2px 2px 0 #18220C;
-        }
+@media (max-width: 420px) {
+    .login-action-buttons {
+        flex-direction: column;
+    }
+}
 
+     
 
         /* =====================================================
            RESPONSIVIDADE
@@ -2081,6 +2101,141 @@
                     1.3rem;
             }
         }
+
+/* =========================================
+   CADASTRO — GOLDEN-PATH
+========================================= */
+
+.register-panel {
+    width: 100%;
+    max-width: 720px;
+    margin: auto;
+    padding: 28px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    background: rgba(18, 43, 8, 0.94);
+    border: 4px solid #FFAE59;
+    border-radius: 18px;
+
+    box-shadow: 0 7px 0 rgba(45, 27, 5, 0.85);
+}
+
+.register-title {
+    padding: 16px 12px;
+    margin-bottom: 4px;
+
+    font-family: var(--fonte-texto);
+    font-size: 1.65rem;
+    font-weight: 900;
+    text-align: center;
+
+    color: #FFE99A;
+    background: linear-gradient(
+        180deg,
+        #A85B24,
+        #54260D
+    );
+
+    border: 3px solid #2B1306;
+    border-radius: 10px;
+    text-shadow: 2px 2px 0 #42210B;
+}
+
+.register-description {
+    margin-bottom: 8px;
+    text-align: center;
+    line-height: 1.5;
+
+    color: #FFFFFF;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.register-panel label {
+    color: #FFE99A;
+    font-size: 0.95rem;
+    font-weight: 900;
+    text-shadow: 1px 1px 0 #2B1306;
+}
+
+.register-panel input {
+    width: 100%;
+    min-height: 54px;
+    padding: 13px 16px;
+
+    font-family: var(--fonte-texto);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #42210B;
+
+    background: #FFFDF5;
+    border: 3px solid #42210B;
+    border-radius: 12px;
+    outline: none;
+}
+
+.register-panel input:focus {
+    border-color: #9DDA45;
+    box-shadow: 0 0 0 4px rgba(157, 218, 69, 0.25);
+}
+
+.register-panel input::placeholder {
+    color: #73563F;
+    opacity: 1;
+}
+
+/* Botões com o mesmo padrão visual */
+
+.register-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.register-actions button {
+    flex: 1;
+    min-height: 54px;
+    padding: 12px 10px;
+
+    font-family: var(--fonte-texto);
+    font-size: 0.85rem;
+    font-weight: 900;
+    color: #FFFFFF;
+
+    background: #71AF28;
+    border: 4px solid #42210B;
+    border-radius: 12px;
+    box-shadow: 0 5px 0 #31520D;
+
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.register-actions button:hover {
+    filter: brightness(1.1);
+}
+
+.register-actions button:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #31520D;
+}
+
+@media (max-width: 650px) {
+    .register-panel {
+        padding: 20px 16px;
+    }
+
+    .register-title {
+        font-size: 1.3rem;
+    }
+
+    .register-actions {
+        flex-direction: column;
+    }
+}
 
     </style>
 
@@ -2357,288 +2512,416 @@
 
     </main>
 
+    
+<script>
+    /* =====================================================
+       SELEÇÃO DE PERFIL E ABERTURA DA TELA DE LOGIN
+    ===================================================== */
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const botoesPerfil = document.querySelectorAll(".profile-btn");
+        const areaConteudo = document.querySelector(".login-panel");
+
+        botoesPerfil.forEach((botao) => {
+            botao.addEventListener("click", () => {
+                const perfilEscolhido = botao
+                    .querySelector("strong")
+                    .textContent
+                    .trim()
+                    .toUpperCase();
+
+                areaConteudo.innerHTML = `
+                    <div class="header-login">
+                        <div class="login-nav">
+                            <span class="active">
+                                ENTRAR COMO: ${perfilEscolhido}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="welcome-text">
+                        <h1>Quase lá!</h1>
+                        <p>Digite seus dados para acessar o jogo.</p>
+                    </div>
+
+                    <div class="login-form">
+                        <input
+                            type="hidden"
+                            id="perfil_logado"
+                            value="${perfilEscolhido}"
+                        >
+
+                        <input
+                            type="text"
+                            id="usuario"
+                            placeholder="${
+                                perfilEscolhido === "PROFESSOR"
+                                    ? "DIGITE SEU CPF"
+                                    : "DIGITE SEU RA"
+                            }"
+                            autocomplete="username"
+                        >
+
+                        <input
+                            type="password"
+                            id="senha"
+                            placeholder="DIGITE SUA SENHA"
+                            autocomplete="current-password"
+                        >
+
+                        <div
+                            id="loginError"
+                            class="login-error-message"
+                        >
+                            Preencha os campos para continuar!
+                        </div>
+
+                        <button
+                            type="button"
+                            class="login-access-btn"
+                            onclick="validarAcesso()"
+                        >
+                            ACESSAR GOLDEN-PATH →
+                        </button>
+
+                        <div class="login-action-buttons">
+                            <button
+                                type="button"
+                                class="back-btn"
+                                onclick="window.location.reload()"
+                            >
+                                ← Voltar
+                            </button>
+
+                            <button
+                                type="button"
+                                class="create-account-btn"
+                                onclick="abrirCadastro()"
+                            >
+                                Criar uma conta
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+    });
 
 
-    <!-- =====================================================
-         JAVASCRIPT
-    ===================================================== -->
+    /* =====================================================
+       VALIDAÇÃO DE CPF
+    ===================================================== */
 
-    <script>
+    function validarCPF(cpf) {
+        cpf = String(cpf || "").replace(/\D/g, "");
 
+        if (
+            cpf.length !== 11 ||
+            /^(\d)\1{10}$/.test(cpf)
+        ) {
+            return false;
+        }
 
-        document.addEventListener(
-            "DOMContentLoaded",
-            () => {
+        let soma = 0;
 
+        for (let i = 0; i < 9; i++) {
+            soma += Number(cpf[i]) * (10 - i);
+        }
 
-                const botoesPerfil =
-                    document.querySelectorAll(
-                        ".profile-btn"
-                    );
+        let resto = (soma * 10) % 11;
 
+        if (resto === 10) resto = 0;
 
-                const areaConteudo =
-                    document.querySelector(
-                        ".login-panel"
-                    );
+        if (resto !== Number(cpf[9])) {
+            return false;
+        }
 
+        soma = 0;
 
-                botoesPerfil.forEach(
-                    botao => {
+        for (let i = 0; i < 10; i++) {
+            soma += Number(cpf[i]) * (11 - i);
+        }
 
+        resto = (soma * 10) % 11;
 
-                        botao.addEventListener(
-                            "click",
-                            () => {
+        if (resto === 10) resto = 0;
 
-
-                                const perfilEscolhido =
-                                    botao
-                                    .querySelector("strong")
-                                    .textContent
-                                    .trim();
-
-
-                                areaConteudo.innerHTML = `
-
-                                    <div class="header-login">
-
-                                        <div class="login-nav">
-
-                                            <span class="active">
-
-                                                ENTRAR COMO:
-                                                ${perfilEscolhido}
-
-                                            </span>
-
-                                        </div>
-
-                                    </div>
+        return resto === Number(cpf[10]);
+    }
 
 
-                                    <div class="welcome-text">
+    /* =====================================================
+       LOGIN
+    ===================================================== */
 
-                                        <h1>
-                                            Quase lá!
-                                        </h1>
+    async function validarAcesso() {
+        const campoUsuario = document.getElementById("usuario");
+        const campoSenha = document.getElementById("senha");
+        const campoPerfil = document.getElementById("perfil_logado");
+        const mensagemErro = document.getElementById("loginError");
 
+        const user = campoUsuario.value.trim();
+        const senha = campoSenha.value;
+        const perfil = campoPerfil.value.trim().toUpperCase();
 
-                                        <p>
+        function mostrarErro(mensagem) {
+            mensagemErro.textContent = mensagem;
+            mensagemErro.style.display = "block";
+        }
 
-                                            Digite seus dados para entrar
-                                            no Golden-Path.
+        if (!user || !senha) {
+            mostrarErro("Preencha o RA ou CPF e a senha.");
+            return;
+        }
 
-                                        </p>
+        const identificador = user.replace(/\D/g, "");
 
-                                    </div>
-
-
-                                    <div class="login-form">
-
-
-                                        <input
-                                            type="hidden"
-                                            id="perfil_logado"
-                                            value="${perfilEscolhido}"
-                                        >
-
-
-                                        <input
-                                            type="text"
-                                            id="usuario"
-                                            placeholder="${
-                                                perfilEscolhido === "PROFESSOR"
-                                                ? "DIGITE SEU CPF"
-                                                : "DIGITE SEU RA"
-                                            }"
-                                        >
-
-
-                                        <input
-                                            type="password"
-                                            id="senha"
-                                            placeholder="DIGITE SUA SENHA"
-                                        >
-
-
-                                        <div
-                                            id="loginError"
-                                            class="login-error-message"
-                                        >
-                                            Preencha os campos para continuar!
-                                        </div>
-
-
-                                        <button
-                                            class="login-access-btn"
-                                            onclick="validarAcesso()"
-                                        >
-
-                                            ACESSAR GOLDEN-PATH →
-
-                                        </button>
-
-
-                                        <button
-                                            class="back-btn"
-                                            onclick="window.location.reload()"
-                                        >
-
-                                            ← Voltar para seleção de perfil
-
-                                        </button>
-
-
-                                    </div>
-
-                                `;
-
-                            }
-                        );
-
-                    }
-                );
-
+        if (perfil === "ESTUDANTE") {
+            if (!/^\d{14}$/.test(identificador)) {
+                mostrarErro("O RA deve conter exatamente 14 números.");
+                return;
             }
-        );
+        } else if (perfil === "PROFESSOR") {
+            if (!validarCPF(identificador)) {
+                mostrarErro("Digite um CPF válido com 11 números.");
+                return;
+            }
+        } else {
+            mostrarErro("Selecione um perfil válido.");
+            return;
+        }
+
+        mensagemErro.style.display = "none";
+
+        try {
+            const response = await fetch("/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user: identificador,
+                    senha: senha,
+                    tipo: perfil
+                })
+            });
+
+            const dados = await response.json();
+
+            if (response.ok && dados.success) {
+                alert("Conexão estabelecida! Bem-vindo, " + dados.nome);
+                window.location.href = dados.redirect;
+            } else {
+                mostrarErro(dados.message || "Não foi possível entrar.");
+            }
+        } catch (error) {
+            console.error("Erro no login:", error);
+            mostrarErro("Servidor indisponível. Verifique o terminal!");
+        }
+    }
 
 
+    /* =====================================================
+       ABRIR CADASTRO
+    ===================================================== */
 
-        /* =====================================================
-           VALIDAÇÃO DO LOGIN
-        ===================================================== */
+    function abrirCadastro() {
+        const areaConteudo = document.querySelector(".login-panel");
+        const campoPerfil = document.getElementById("perfil_logado");
 
-        async function validarAcesso() {
+        const perfil = campoPerfil?.value?.trim().toUpperCase();
+
+        if (perfil !== "ESTUDANTE" && perfil !== "PROFESSOR") {
+            alert("Selecione Estudante ou Professor antes de criar sua conta.");
+            return;
+        }
+
+        const camposDocumento = perfil === "ESTUDANTE"
+            ? `
+                <label for="novo-ra">RA</label>
+                <input
+                    type="text"
+                    id="novo-ra"
+                    placeholder="Digite seu RA"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="14"
+                    required
+                >
+            `
+            : `
+                <label for="novo-cpf">CPF</label>
+                <input
+                    type="text"
+                    id="novo-cpf"
+                    placeholder="Digite seu CPF"
+                    inputmode="numeric"
+                    maxlength="14"
+                    autocomplete="off"
+                    required
+                >
+            `;
+
+        const tituloPerfil = perfil === "ESTUDANTE"
+            ? "Cadastro de estudante"
+            : "Cadastro de professor";
+
+        areaConteudo.innerHTML = `
+            <div class="register-panel">
+
+                <h2 class="register-title">
+                    Criar uma conta
+                </h2>
+
+                <p class="register-description">
+                    ${tituloPerfil}<br>
+                    Preencha seus dados para continuar.
+                </p>
+
+                <label for="novo-nome">Nome completo</label>
+                <input
+                    type="text"
+                    id="novo-nome"
+                    placeholder="Digite seu nome completo"
+                    autocomplete="name"
+                    required
+                >
+
+                <label for="novo-email">E-mail</label>
+                <input
+                    type="email"
+                    id="novo-email"
+                    placeholder="Digite seu e-mail"
+                    autocomplete="email"
+                    required
+                >
+
+                ${camposDocumento}
+
+                <label for="nova-senha">Senha</label>
+                <input
+                    type="password"
+                    id="nova-senha"
+                    placeholder="Crie uma senha com pelo menos 8 caracteres"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <div
+                    id="cadastro-mensagem"
+                    role="status"
+                    style="display:none; color:#FFE99A; font-weight:bold;"
+                ></div>
+
+                <div class="register-actions">
+
+                    <button
+                        type="button"
+                        onclick="window.location.reload()"
+                    >
+                       ← VOLTAR AO LOGIN
+                    </button>
+
+                    <button
+                        type="button"
+                         onclick="cadastrarUsuario('${perfil}')"
+                    >
+                          CRIAR CONTA →
+                    </button>
+
+                </div>
+            </div>
+        `;
+    }
 
 
-            const user =
-                document
-                .getElementById("usuario")
-                .value
-                .trim();
+    /* =====================================================
+       CADASTRAR USUÁRIO NO SUPABASE PELO SERVIDOR
+    ===================================================== */
 
+    async function cadastrarUsuario(perfil) {
+        const nome = document.getElementById("novo-nome").value.trim();
+        const email = document.getElementById("novo-email").value.trim();
+        const senha = document.getElementById("nova-senha").value;
 
-            const senha =
-                document
-                .getElementById("senha")
-                .value;
+        const campoDocumento = perfil === "ESTUDANTE"
+            ? document.getElementById("novo-ra")
+            : document.getElementById("novo-cpf");
 
+        const mensagem = document.getElementById("cadastro-mensagem");
+        const botoes = document.querySelectorAll(".register-actions button");
+        const botaoCadastro = botoes[0];
 
-            const perfil =
-                document
-                .getElementById("perfil_logado")
-                .value;
+        function mostrarMensagem(texto, sucesso = false) {
+            mensagem.textContent = texto;
+            mensagem.style.display = "block";
+            mensagem.style.color = sucesso ? "#C8F7B0" : "#FFE99A";
+        }
 
+        if (!nome || !email || !senha || !campoDocumento.value.trim()) {
+            mostrarMensagem("Preencha todos os campos.");
+            return;
+        }
 
-            /* Verifica se os campos foram preenchidos */
+        if (senha.length < 8) {
+            mostrarMensagem("A senha deve ter pelo menos 8 caracteres.");
+            return;
+        }
 
-            const mensagemErro =
-                document.getElementById("loginError");
+        const documento = campoDocumento.value.replace(/\D/g, "");
 
+        if (perfil === "ESTUDANTE" && !/^\d{14}$/.test(documento)) {
+            mostrarMensagem("O RA deve conter exatamente 14 números.");
+            return;
+        }
 
-            if (!user || !senha) {
+        if (perfil === "PROFESSOR" && !validarCPF(documento)) {
+            mostrarMensagem("Digite um CPF válido com 11 números.");
+            return;
+        }
 
-                mensagemErro.style.display =
-                    "block";
+        botaoCadastro.disabled = true;
+        mostrarMensagem("Criando sua conta...");
 
+        try {
+            const resposta = await fetch("/cadastro", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    nome: nome,
+                    email: email,
+                    senha: senha,
+                    tipo: perfil,
+                    documento: documento
+                })
+            });
+
+            const dados = await resposta.json();
+
+            if (!resposta.ok || !dados.success) {
+                mostrarMensagem(
+                    dados.message || "Não foi possível criar a conta."
+                );
                 return;
             }
 
+            mostrarMensagem(dados.message, true);
+        } catch (erro) {
+            console.error("Erro no cadastro:", erro);
 
-            mensagemErro.style.display =
-                "none";
-
-
-            try {
-
-
-                const response =
-                    await fetch(
-                        "/login",
-                        {
-
-                            method:
-                                "POST",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify({
-
-                                    user:
-                                        user,
-
-                                    senha:
-                                        senha,
-
-                                    tipo:
-                                        perfil
-
-                                })
-
-                        }
-                    );
-
-
-                const dados =
-                    await response.json();
-
-
-                /* LOGIN REALIZADO */
-
-                if (dados.success) {
-
-
-                    alert(
-                        "Conexão estabelecida! Bem-vindo, "
-                        + dados.nome
-                    );
-
-
-                    /*
-                     * O servidor informa
-                     * para qual página
-                     * o usuário deve ir.
-                     */
-
-                    window.location.href =
-                        dados.redirect;
-
-
-                } else {
-
-
-                    /* LOGIN NEGADO */
-
-                    alert(
-                        "❌ Erro: "
-                        + dados.message
-                    );
-
-                }
-
-
-            } catch (error) {
-
-
-                console.error(error);
-
-
-                alert(
-                    "Servidor offline. Verifique o terminal!"
-                );
-
-            }
-
+            mostrarMensagem(
+                "Servidor indisponível. Verifique o terminal do VS Code."
+            );
+        } finally {
+            botaoCadastro.disabled = false;
         }
-
-    </script>
+    }
+</script>
 
 
 </body>
 
-</html>
+    </html> 
