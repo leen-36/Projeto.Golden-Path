@@ -14,8 +14,55 @@ pygame.init()
 # =========================================================
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJETO_DIR = os.path.dirname(BASE_DIR)
-AVATARES_DIR = os.path.join(PROJETO_DIR, "avatares")
+
+# Pasta do projeto: o script pode ser executado a partir de Downloads.
+# Primeiro tenta o caminho conhecido do projeto; depois procura pastas próximas.
+PROJETO_CONHECIDO = os.path.join(
+    os.path.expanduser("~"),
+    "OneDrive - Academico - Secretaria do Estado da Educação de São Paulo",
+    "3ºA - Projeto Multidisciplinar em DS",
+    "Projeto-Golden-Path-Recuperacao",
+    "projeto-golden-path-7498115bde2d19ca5881a665067371005314cc47",
+)
+
+candidatos_projeto = [
+    PROJETO_CONHECIDO,
+    BASE_DIR,
+    os.path.dirname(BASE_DIR),
+    os.path.dirname(os.path.dirname(BASE_DIR)),
+]
+PROJETO_DIR = next(
+    (pasta for pasta in candidatos_projeto
+     if os.path.isdir(os.path.join(pasta, "fundos"))
+     or os.path.isdir(os.path.join(pasta, "avatares"))),
+    PROJETO_CONHECIDO if os.path.isdir(PROJETO_CONHECIDO) else os.path.dirname(BASE_DIR),
+)
+
+# Aceita nomes de pasta comuns e mantém o caminho relativo ao projeto.
+AVATARES_DIR = next(
+    (os.path.join(PROJETO_DIR, nome)
+     for nome in ("avatares", "avatars", "sprites", os.path.join("assets", "avatares"))
+     if os.path.isdir(os.path.join(PROJETO_DIR, nome))),
+    os.path.join(PROJETO_DIR, "avatares"),
+)
+
+def localizar_recurso(nome_arquivo, pastas_extras=()):
+    """Procura um recurso nas pastas do projeto, mesmo se o script estiver em Downloads."""
+    pastas = [
+        BASE_DIR,
+        PROJETO_DIR,
+        os.path.join(PROJETO_DIR, "fundos"),
+        os.path.join(PROJETO_DIR, "avatares"),
+        os.path.join(PROJETO_DIR, "assets"),
+        os.path.join(PROJETO_DIR, "assets", "fundos"),
+        os.path.join(PROJETO_DIR, "assets", "avatares"),
+        *pastas_extras,
+    ]
+    for pasta in pastas:
+        caminho = os.path.join(pasta, nome_arquivo)
+        if os.path.isfile(caminho):
+            return caminho
+    return None
 
 # =========================================================
 # TELA
@@ -47,8 +94,26 @@ def carregar_avatar(prefixo, inverter_original=False):
 
     try:
         arquivos = sorted(os.listdir(AVATARES_DIR))
-    except:
+    except OSError:
         arquivos = []
+
+    # Se a pasta esperada não existir, procura os sprites nas pastas de recursos.
+    if not arquivos:
+        for pasta in (os.path.join(PROJETO_DIR, "assets", "avatares"),
+                      os.path.join(PROJETO_DIR, "sprites"), BASE_DIR):
+            try:
+                encontrados = sorted(os.listdir(pasta))
+            except OSError:
+                continue
+            if any(nome.lower().startswith(prefixo.lower() + "frame")
+                   and nome.lower().endswith(".png") for nome in encontrados):
+                AVATARES_LOCAL = pasta
+                arquivos = encontrados
+                break
+        else:
+            AVATARES_LOCAL = AVATARES_DIR
+    else:
+        AVATARES_LOCAL = AVATARES_DIR
 
     for nome in arquivos:
 
@@ -61,7 +126,7 @@ def carregar_avatar(prefixo, inverter_original=False):
 
             try:
                 caminho = os.path.join(
-                    AVATARES_DIR,
+                    AVATARES_LOCAL,
                     nome
                 )
 
@@ -87,7 +152,7 @@ def carregar_avatar(prefixo, inverter_original=False):
 
         try:
             caminho = os.path.join(
-                AVATARES_DIR,
+                AVATARES_LOCAL,
                 prefixo + "frame0.png"
             )
 
@@ -123,7 +188,7 @@ def carregar_avatar(prefixo, inverter_original=False):
 
         try:
             caminho = os.path.join(
-                AVATARES_DIR,
+                AVATARES_LOCAL,
                 nome_arquivo + ".png"
             )
 
@@ -433,53 +498,18 @@ lista_avatares = [
 # =========================================================
 
 def carregar_fundo(nome):
+    caminho = localizar_recurso(nome)
+    if caminho:
+        try:
+            imagem = pygame.image.load(caminho).convert()
+            return pygame.transform.scale(imagem, (LARGURA, ALTURA))
+        except pygame.error as erro:
+            print(f"Não foi possível carregar o fundo '{caminho}': {erro}")
 
-    # Primeiro tenta dentro da pasta do jogo
-
-    caminho = os.path.join(
-        BASE_DIR,
-        nome
-    )
-
-    # Se não encontrar, tenta na pasta principal
-
-    if not os.path.exists(caminho):
-
-        caminho = os.path.join(
-            PROJETO_DIR,
-            nome
-        )
-
-    try:
-
-        fundo = pygame.image.load(
-            caminho
-        ).convert()
-
-        fundo = pygame.transform.scale(
-            fundo,
-            (
-                LARGURA,
-                ALTURA
-            )
-        )
-
-        return fundo
-
-    except:
-
-        fundo = pygame.Surface(
-            (
-                LARGURA,
-                ALTURA
-            )
-        )
-
-        fundo.fill(
-            (255, 192, 203)
-        )
-
-        return fundo
+    print(f"AVISO: não encontrei o fundo '{nome}' nas pastas do projeto: {PROJETO_DIR}")
+    superficie = pygame.Surface((LARGURA, ALTURA))
+    superficie.fill((45, 32, 24))
+    return superficie
 
 
 fundo = carregar_fundo(
@@ -495,13 +525,13 @@ fundo = carregar_fundo(
 # FUNDO DO MENU — menos desfoque
 # ---------------------------------------------------------
 
-fundo_menu = pygame.image.load(
-    os.path.join(
-        PROJETO_DIR,
-        "fundos",
-        "fundo_menu.png"
+caminho_fundo_menu = localizar_recurso("fundo_menu.png")
+if caminho_fundo_menu is None:
+    raise FileNotFoundError(
+        "Não encontrei fundos/fundo_menu.png. "
+        f"Confira se o arquivo existe em: {os.path.join(PROJETO_DIR, 'fundos', 'fundo_menu.png')}"
     )
-).convert()
+fundo_menu = pygame.image.load(caminho_fundo_menu).convert()
 
 fundo_menu = pygame.transform.scale(
     fundo_menu,
@@ -814,6 +844,64 @@ def desenhar_folhas_menu(superficie):
     pass
 
 
+def desenhar_vinhas_madeira(superficie, rect, densidade=1.0):
+    """Vinhas pixeladas contornando madeira, com folhas fixas (sem queda)."""
+    # Linhas em degraus acompanham as quatro bordas da madeira.
+    verde_escuro = (24, 55, 20)
+    verde = (49, 100, 34)
+    verde_luz = (108, 154, 57)
+    margem = max(5, int(min(rect.width, rect.height) * .025))
+    x0, y0, x1, y1 = rect.left + margem, rect.top + margem, rect.right - margem, rect.bottom - margem
+    passo = max(12, int(min(rect.width, rect.height) * .055))
+    # segmentos de vinhas nos lados, evitando cobrir o centro dos cartões
+    for side in ('left', 'right'):
+        x = x0 if side == 'left' else x1
+        for k in range(0, rect.height, passo):
+            yy = y0 + k
+            dx = 4 if (k // passo) % 2 else -3
+            pygame.draw.rect(superficie, verde_escuro, (x + dx - 2, yy, 5, passo + 2))
+            pygame.draw.rect(superficie, verde, (x + dx, yy + 2, 2, max(4, passo - 3)))
+            if (k // passo) % 2 == 0:
+                desenhar_folha_pixel(superficie, x + dx + (8 if side == 'left' else -13), yy + 3, max(7, passo//2), verde)
+                pygame.draw.rect(superficie, verde_luz, (x + dx + (10 if side == 'left' else -11), yy + 5, 2, 4))
+    for k in range(0, rect.width, passo):
+        xx = x0 + k
+        # topo e base, em pequenos trechos como uma trepadeira
+        pygame.draw.rect(superficie, verde_escuro, (xx, y0 - 2, passo + 2, 5))
+        pygame.draw.rect(superficie, verde, (xx + 2, y0, max(4, passo - 3), 2))
+        pygame.draw.rect(superficie, verde_escuro, (xx, y1 - 2, passo + 2, 5))
+        pygame.draw.rect(superficie, verde, (xx + 2, y1, max(4, passo - 3), 2))
+        if (k // passo) % 2 == 1:
+            desenhar_folha_pixel(superficie, xx + 3, y0 + 3, max(7, passo//2), verde)
+            desenhar_folha_pixel(superficie, xx + 5, y1 - 9, max(7, passo//2), verde)
+
+
+def desenhar_maca_dourada(superficie, centro, tamanho, hover=False, tempo=0):
+    """Maçã dourada pixel-art com brilho pulsante e destaque ao passar o mouse."""
+    cx, cy = centro
+    pulsar = int(3 * (1 + math.sin(tempo / 180)))
+    tamanho = int(tamanho * (1.22 if hover else 1.0)) + (pulsar if hover else 0)
+    tamanho = max(20, tamanho)
+    # Aura em blocos (sem suavização para preservar pixel-art)
+    aura = tamanho + (28 if hover else 14) + pulsar
+    for r, alpha in ((aura, 24), (aura-8, 28), (aura-16, 32)):
+        glow = pygame.Surface((r*2, r*2), pygame.SRCALPHA)
+        pygame.draw.rect(glow, (255, 220, 40, alpha), (r//2, r//2, r, r))
+        superficie.blit(glow, (cx-r, cy-r), special_flags=pygame.BLEND_RGBA_ADD)
+    # silhueta dourada em degraus
+    px = max(3, tamanho // 7)
+    pts = [(cx-2*px,cy-2*px),(cx-px,cy-3*px),(cx,cy-2*px),(cx+px,cy-3*px),(cx+2*px,cy-2*px),(cx+3*px,cy-px),(cx+3*px,cy+px),(cx+2*px,cy+2*px),(cx+px,cy+3*px),(cx-2*px,cy+3*px),(cx-3*px,cy+2*px),(cx-4*px,cy),(cx-3*px,cy-px)]
+    pygame.draw.polygon(superficie, (113, 65, 8), [(x+3,y+4) for x,y in pts])
+    pygame.draw.polygon(superficie, (255, 176, 13), pts)
+    pygame.draw.rect(superficie, (255, 218, 39), (cx-2*px, cy-2*px, 4*px, 4*px))
+    pygame.draw.rect(superficie, (255, 244, 133), (cx-2*px, cy-px, px, 2*px))
+    pygame.draw.rect(superficie, (255, 248, 176), (cx-px, cy-2*px, px, px))
+    pygame.draw.rect(superficie, (111, 161, 36), (cx, cy-4*px, px, px))
+    pygame.draw.rect(superficie, (54, 111, 27), (cx+px, cy-4*px, 2*px, px))
+    pygame.draw.rect(superficie, (110, 61, 15), (cx, cy-3*px, px, px))
+    return pygame.Rect(cx-tamanho//2, cy-tamanho//2, tamanho, tamanho)
+
+
 # =========================================================
 # POSIÇÃO DOS QUATRO AVATARES
 # =========================================================
@@ -989,386 +1077,328 @@ PRETO_PIXEL = (31, 17, 8)
 
 
 def desenhar_retangulo_pixel(superficie, rect, cor, borda=None, largura=0, sombra=True):
-    """Retângulo em camadas, imitando UI pixel-art sem antialias."""
     if sombra:
-        pygame.draw.rect(superficie, (22, 12, 6), rect.move(6, 7))
-
+        pygame.draw.rect(superficie, (15, 8, 5), rect.move(7, 9))
+        pygame.draw.rect(superficie, (34, 17, 8), rect.move(3, 4))
     pygame.draw.rect(superficie, cor, rect)
-
     if borda:
         pygame.draw.rect(superficie, borda, rect, width=max(1, largura))
 
 
-def desenhar_folha_pixel(superficie, x, y, tamanho, cor=FOLHA):
-    """Folha decorativa mais orgânica, porém ainda totalmente pixel-art."""
-    tamanho = max(8, int(tamanho))
-    w = max(6, tamanho)
-    h = max(8, int(tamanho * 1.55))
-    x = int(x)
-    y = int(y)
-
-    # Contorno escuro em formato de folha pontuda.
-    contorno = [
-        (x + w//2, y),
-        (x + w - 2, y + h//3),
-        (x + w - 5, y + h*2//3),
-        (x + w//2 + 2, y + h),
-        (x + w//2 - 2, y + h - 3),
-        (x + 4, y + h*2//3),
-        (x + 1, y + h//3),
-    ]
-    pygame.draw.polygon(superficie, (13, 28, 9), contorno)
-
-    corpo = [
-        (x + w//2, y + 2),
-        (x + w - 4, y + h//3),
-        (x + w - 7, y + h*2//3 - 2),
-        (x + w//2 + 1, y + h - 4),
-        (x + 6, y + h*2//3 - 2),
-        (x + 3, y + h//3),
-    ]
-    pygame.draw.polygon(superficie, cor, corpo)
-
-    # Nervura central e dois brilhos em degraus.
-    cx = x + w//2
-    pygame.draw.line(superficie, FOLHA_ESCURA,
-                     (cx, y + 4), (cx, y + h - 5), max(1, w//9))
-    pygame.draw.rect(superficie, FOLHA_CLARA,
-                     (x + max(3, w//4), y + max(4, h//4), max(2, w//5), max(2, h//7)))
-    pygame.draw.rect(superficie, (143, 181, 78),
-                     (x + max(4, w//3), y + max(3, h//5), max(2, w//7), max(2, h//9)))
-
-    # Pequeno talo para a folha parecer presa à madeira.
-    pygame.draw.rect(superficie, (54, 39, 16),
-                     (cx - 1, y + h - 1, max(2, w//7), max(4, w//4)))
+# ---------------------------------------------------------
+# PALETA — floresta antiga, madeira entalhada e ouro
+# ---------------------------------------------------------
+OURO = (224, 174, 72)
+OURO_LUZ = (255, 225, 145)
+OURO_SOMBRA = (112, 67, 25)
+MADEIRA_0 = (27, 13, 7)
+MADEIRA_1 = (48, 23, 10)
+MADEIRA_2 = (83, 39, 16)
+MADEIRA_3 = (119, 59, 24)
+MADEIRA_4 = (153, 82, 35)
+MADEIRA_5 = (185, 112, 55)
+VERDE_0 = (20, 48, 22)
+VERDE_1 = (37, 83, 34)
+VERDE_2 = (65, 123, 48)
+VERDE_3 = (111, 161, 67)
+CREME = (250, 235, 194)
+PRETO_PIXEL = (25, 14, 8)
 
 
-def desenhar_texto_pixel(superficie, texto, fonte, centro,
-                         cor=CREME, sombra=True):
+def desenhar_texto_pixel(superficie, texto, fonte, centro, cor=CREME, sombra=True):
     if sombra:
         sombra_img = fonte.render(texto, False, PRETO_PIXEL)
-        superficie.blit(sombra_img, sombra_img.get_rect(
-            center=(centro[0] + 3, centro[1] + 3)))
-
+        superficie.blit(sombra_img, sombra_img.get_rect(center=(centro[0] + 3, centro[1] + 4)))
     img = fonte.render(texto, False, cor)
     superficie.blit(img, img.get_rect(center=centro))
 
 
+def desenhar_folha_pixel(superficie, x, y, tamanho, cor=VERDE_2, direcao=1):
+    """Folha pixel-art com nervura, recortes e três níveis de verde."""
+    t = max(9, int(tamanho))
+    w, h = int(t * 1.35), t
+    if direcao < 0:
+        w = -w
+    x0 = int(x)
+    y0 = int(y)
+    # Silhueta em degraus
+    if w >= 0:
+        pontos = [(x0, y0+h//2), (x0+t//4, y0+h//4), (x0+w//2, y0),
+                  (x0+w, y0+h//3), (x0+w-t//5, y0+h//2),
+                  (x0+w//2, y0+h), (x0+t//3, y0+3*h//4)]
+    else:
+        pontos = [(x0, y0+h//2), (x0-t//4, y0+h//4), (x0+w//2, y0),
+                  (x0+w, y0+h//3), (x0+w+t//5, y0+h//2),
+                  (x0+w//2, y0+h), (x0-t//3, y0+3*h//4)]
+    pygame.draw.polygon(superficie, VERDE_0, [(px+2, py+3) for px, py in pontos])
+    pygame.draw.polygon(superficie, VERDE_1, pontos)
+    brilho = [(pontos[0][0], pontos[0][1]), (pontos[1][0], pontos[1][1]),
+              (pontos[2][0], pontos[2][1]), (pontos[3][0], pontos[3][1]-1),
+              (pontos[4][0], pontos[4][1]+1)]
+    pygame.draw.polygon(superficie, cor, brilho)
+    pygame.draw.line(superficie, VERDE_3, pontos[0], pontos[3], max(1, t//9))
+    pygame.draw.rect(superficie, VERDE_3,
+                     (min(pontos[1][0], pontos[2][0]), y0+h//4, max(2, t//5), max(2, t//7)))
+
+
+def desenhar_vinhas_madeira(superficie, rect, densidade=1.0):
+    """Trepadeiras curvas em degraus, com folhas em camadas e brilho."""
+    sombra=(12,35,15); verde0=(25,65,25); verde1=(48,105,34)
+    verde2=(82,145,43); verde3=(145,190,66); brilho=(205,229,105)
+    m=max(8,int(min(rect.width,rect.height)*.035))
+    # trepadeiras serpenteiam pelas laterais em segmentos pixelados
+    for lado in (-1,1):
+        xbase=rect.left+m if lado<0 else rect.right-m
+        pontos=[]
+        for i,yy in enumerate(range(rect.top+m,rect.bottom-m, max(12,int(rect.height*.075)))):
+            xx=xbase + lado*((-1)**i)*max(3,int(rect.width*.012))
+            pontos.append((xx,yy))
+        if len(pontos)>1:
+            pygame.draw.lines(superficie,sombra,False,[(x+3,y+3) for x,y in pontos],8)
+            pygame.draw.lines(superficie,verde0,False,pontos,6)
+            pygame.draw.lines(superficie,verde2,False,[(x-1,y) for x,y in pontos],2)
+        for i,(xx,yy) in enumerate(pontos):
+            if i%2==0:
+                direcao=1 if lado<0 else -1
+                fx=xx+(8 if direcao>0 else -int(rect.width*.09))
+                t=max(12,int(min(rect.width,rect.height)*.075))
+                desenhar_folha_pixel(superficie,fx,yy-5,t,verde2,direcao)
+                # nervura iluminada e broto
+                pygame.draw.rect(superficie,verde3,(fx+3,yy-1, max(3,t//4),2))
+                pygame.draw.rect(superficie,brilho,(fx+5,yy-3, max(2,t//7),2))
+    # cipós atravessando discretamente os cantos superior e inferior
+    for lado in (-1,1):
+        x=rect.left+m if lado<0 else rect.right-m
+        for y in (rect.top+m,rect.bottom-m-8):
+            pygame.draw.rect(superficie,sombra,(x-3,y+3, max(18,int(rect.width*.10)),5))
+            pygame.draw.rect(superficie,verde1,(x,y, max(16,int(rect.width*.09)),3))
+            desenhar_folha_pixel(superficie,x+(8 if lado<0 else -int(rect.width*.08)),
+                                 y-7,max(13,int(rect.height*.07)),verde3,1 if lado<0 else -1)
+
+
+def _desenhar_tabuas(superficie, rect, semente=0, quantidade=6):
+    """Adiciona tábuas e veios pixelados à área de madeira informada."""
+    if rect.width < 4 or rect.height < 4:
+        return
+    # Faixas horizontais alternadas para sugerir tábuas sobrepostas.
+    altura = max(5, rect.height // max(2, int(quantidade)))
+    paleta = (MADEIRA_2, MADEIRA_3, MADEIRA_4, MADEIRA_3, MADEIRA_2)
+    y = rect.top
+    indice = 0
+    while y < rect.bottom:
+        h = min(altura, rect.bottom - y)
+        cor = paleta[(indice + int(semente)) % len(paleta)]
+        pygame.draw.rect(superficie, cor, (rect.left + 2, y, max(1, rect.width - 4), h))
+        # Bordas de sombra/luz entre as tábuas.
+        if y > rect.top:
+            pygame.draw.line(superficie, MADEIRA_1, (rect.left + 3, y), (rect.right - 3, y), 2)
+            pygame.draw.line(superficie, MADEIRA_5, (rect.left + 5, y + 2), (rect.right - 5, y + 2), 1)
+        # Veios quebrados em pequenos segmentos, mantendo estética pixel-art.
+        margem = max(5, rect.width // 18)
+        largura_util = max(1, rect.width - 2 * margem)
+        x1 = rect.left + margem + ((indice * 37 + int(semente) * 11) % largura_util)
+        comp = max(8, min(rect.width // 4, 38 + ((indice * 13 + int(semente)) % 47)))
+        x2 = min(rect.right - margem, x1 + comp)
+        yy = y + max(2, h // 3)
+        if x2 > x1:
+            pygame.draw.line(superficie, MADEIRA_1, (x1, yy + 2), (x2, yy + 2), 2)
+            pygame.draw.line(superficie, MADEIRA_5, (x1 + 2, yy), (max(x1 + 2, x2 - 5), yy), 1)
+        # Pequeno nó de madeira ocasional.
+        if indice % 3 == 1 and rect.width > 45 and h > 7:
+            nx = rect.left + margem + ((indice * 53 + int(semente) * 7) % largura_util)
+            ny = y + h // 2
+            pygame.draw.rect(superficie, MADEIRA_1, (nx, ny, 7, 4))
+            pygame.draw.rect(superficie, MADEIRA_5, (nx + 2, ny + 1, 3, 1))
+        y += h
+        indice += 1
+
+
 def desenhar_painel_madeira_referencia(superficie):
-    """Grande tronco/painel em pixel-art, com casca rica em camadas."""
-    # Painel menor e mais compacto, deixando espaço visual para o CONTINUAR.
-    px = int(LARGURA * 0.475)
-    py = int(ALTURA * 0.245)
-    pw = int(LARGURA * 0.475)
-    ph = int(ALTURA * 0.475)
-    painel = pygame.Rect(px, py, pw, ph)
-
-    # ---------------------------------------------------------
-    # SOMBRA E SILHUETA EXTERNA
-    # ---------------------------------------------------------
-    pygame.draw.rect(superficie, (14, 7, 3), painel.move(9, 11))
-    pygame.draw.rect(superficie, (25, 12, 5), painel.move(3, 4))
-
-    # Moldura de casca, em várias camadas.
-    pygame.draw.rect(superficie, (55, 27, 11), painel)
-    pygame.draw.rect(superficie, (116, 62, 25), painel.inflate(-5, -5))
-    pygame.draw.rect(superficie, (177, 100, 41), painel.inflate(-10, -10), width=4)
-    pygame.draw.rect(superficie, (67, 31, 12), painel.inflate(-17, -17), width=4)
-
-    interior = painel.inflate(-29, -29)
-
-    # ---------------------------------------------------------
-    # CORPO DA ÁRVORE — base escura e variações verticais
-    # ---------------------------------------------------------
-    pygame.draw.rect(superficie, (72, 34, 14), interior)
-
-    # Grandes faixas da casca: cada uma tem sombra, corpo e brilho.
-    faixas = [
-        (-0.02, .10, (51, 23, 9), (94, 43, 16)),
-        (.075, .14, (59, 27, 10), (121, 57, 21)),
-        (.205, .09, (45, 20, 8), (104, 47, 17)),
-        (.285, .16, (65, 29, 11), (132, 64, 24)),
-        (.445, .10, (48, 21, 8), (108, 50, 18)),
-        (.535, .16, (63, 28, 10), (128, 60, 21)),
-        (.695, .09, (44, 19, 7), (101, 45, 16)),
-        (.775, .14, (58, 25, 9), (124, 57, 20)),
-        (.915, .11, (47, 20, 8), (99, 43, 15)),
-    ]
-    for frac, width_frac, sombra, luz in faixas:
-        x = interior.left + int(interior.width * frac)
-        w = max(9, int(interior.width * width_frac))
-        pygame.draw.rect(superficie, sombra,
-                         (x, interior.top + 2, w, interior.height - 4))
-        pygame.draw.rect(superficie, luz,
-                         (x + max(5, w//5), interior.top + 5,
-                          max(3, w//9), interior.height - 10))
-
-    # Fendas verticais profundas, quebradas em degraus para parecer pixel-art.
-    fendas = [
-        (.10, .03, [(0,.00),(-5,.10),(2,.18),(-3,.31),(1,.48),(-6,.64),(0,.82)]),
-        (.245, .025, [(0,.08),(6,.16),(2,.28),(-4,.40),(0,.57),(5,.73),(-1,.94)]),
-        (.39, .032, [(0,.02),(-6,.14),(-2,.25),(4,.37),(0,.52),(-5,.68),(1,.88)]),
-        (.57, .026, [(0,.11),(5,.23),(1,.34),(-5,.48),(-1,.63),(5,.76),(0,.91)]),
-        (.72, .034, [(0,.03),(-5,.12),(-1,.29),(5,.42),(0,.58),(-4,.71),(2,.86)]),
-        (.865, .024, [(0,.15),(5,.26),(0,.39),(-4,.54),(1,.69),(-2,.83)]),
-    ]
-    for frac, width_frac, pontos in fendas:
-        x0 = interior.left + int(interior.width * frac)
-        largura = max(3, int(interior.width * width_frac))
-        for j in range(len(pontos)-1):
-            ox1, yy1 = pontos[j]
-            ox2, yy2 = pontos[j+1]
-            y1 = interior.top + int(interior.height * yy1)
-            y2 = interior.top + int(interior.height * yy2)
-            pygame.draw.line(superficie, (39, 17, 6),
-                             (x0 + ox1, y1), (x0 + ox2, y2), largura)
-            pygame.draw.line(superficie, (122, 57, 20),
-                             (x0 + ox1 + largura + 2, y1),
-                             (x0 + ox2 + largura + 2, y2), max(1, largura//2))
-
-    # ---------------------------------------------------------
-    # VEIOS HORIZONTAIS — pequenos segmentos, não linhas contínuas
-    # ---------------------------------------------------------
-    veios = [
-        (.07,.14,.08),(.13,.30,.12),(.21,.20,.06),(.28,.43,.16),
-        (.36,.13,.10),(.44,.36,.09),(.52,.23,.18),(.61,.49,.12),
-        (.69,.17,.08),(.76,.39,.16),(.84,.25,.10),(.91,.52,.07)
-    ]
-    for i, (fy, fx, fw) in enumerate(veios):
-        y = interior.top + int(interior.height * fy)
-        x = interior.left + int(interior.width * fx)
-        w = max(14, int(interior.width * fw))
-        cor_s = (46, 20, 7) if i % 2 else (54, 23, 8)
-        cor_l = (135, 63, 22)
-        # desenho em três blocos, com uma quebra no meio
-        pygame.draw.rect(superficie, cor_s, (x, y, w, 4))
-        if w > 32:
-            pygame.draw.rect(superficie, cor_s, (x + w//3, y-4, max(4,w//7), 4))
-        pygame.draw.rect(superficie, cor_l, (x+7, y-2, max(4,w//5), 2))
-
-    # ---------------------------------------------------------
-    # NÓS DA MADEIRA — anéis quadrados e rachaduras radiais
-    # ---------------------------------------------------------
-    nos = [
-        (0.17, 0.17, 24),
-        (0.78, 0.31, 31),
-        (0.36, 0.67, 19),
-        (0.88, 0.82, 25),
-    ]
-    for nx_f, ny_f, raio in nos:
-        nx = interior.left + int(interior.width * nx_f)
-        ny = interior.top + int(interior.height * ny_f)
-        r = max(10, int(raio * min(LARGURA/896, ALTURA/1190)))
-        pygame.draw.rect(superficie, (42, 18, 6), (nx-r, ny-r//2, r*2, r))
-        pygame.draw.rect(superficie, (116, 51, 17), (nx-r+5, ny-r//2+4, r*2-10, r-8))
-        pygame.draw.rect(superficie, (52, 22, 7), (nx-r//2, ny-r//3, r, max(5,r//3)))
-        pygame.draw.rect(superficie, (145, 66, 24), (nx-r//3, ny-r//4, max(5,r//3), max(3,r//6)))
-        # rachaduras saindo do nó
-        for dx, dy, ln in [(-1,0,20),(1,0,25),(0,-1,18),(0,1,23)]:
-            if dx:
-                pygame.draw.rect(superficie, (43,19,7),
-                                 (nx + dx*r, ny-2, dx*ln if dx>0 else ln, 4))
-            else:
-                pygame.draw.rect(superficie, (43,19,7),
-                                 (nx-2, ny + dy*r, 4, dy*ln if dy>0 else ln))
-
-    # ---------------------------------------------------------
-    # BORDA INTERNA — casca irregular e pequenos pixels
-    # ---------------------------------------------------------
-    pygame.draw.rect(superficie, (31, 13, 5), interior, width=5)
-    pygame.draw.rect(superficie, (143, 70, 25), interior.inflate(-7, -7), width=3)
-
-    # Pequenos fragmentos claros da casca.
-    detalhes = [
-        (.06,.10,18,4),(.18,.07,25,3),(.31,.13,14,4),(.48,.06,28,3),
-        (.62,.10,17,4),(.79,.08,25,3),(.91,.14,14,4),
-        (.12,.88,20,3),(.29,.92,14,4),(.53,.84,23,3),(.71,.91,18,4),
-    ]
-    for fx, fy, w, h in detalhes:
-        x = interior.left + int(interior.width*fx)
-        y = interior.top + int(interior.height*fy)
-        pygame.draw.rect(superficie, (160, 76, 27), (x,y,w,h))
-        pygame.draw.rect(superficie, (66, 27, 9), (x+w//3,y+h+2,max(3,w//2),2))
-
-    # ---------------------------------------------------------
-    # FOLHAGEM NOS QUATRO CANTOS
-    # ---------------------------------------------------------
-    fs = max(13, int(min(LARGURA, ALTURA) * .022))
-    folhagem = [
-        (interior.left-8, interior.top-5, fs+4, FOLHA_CLARA),
-        (interior.left+7, interior.top+17, fs+7, FOLHA),
-        (interior.left+26, interior.top+1, fs, FOLHA_ESCURA),
-        (interior.right-fs-2, interior.top-4, fs+7, FOLHA_CLARA),
-        (interior.right-fs-23, interior.top+18, fs+3, FOLHA),
-        (interior.right-fs-4, interior.top+38, fs, FOLHA_ESCURA),
-        (interior.left-5, interior.bottom-fs-7, fs+7, FOLHA),
-        (interior.left+17, interior.bottom-fs-2, fs+4, FOLHA_CLARA),
-        (interior.left+39, interior.bottom-fs+14, fs, FOLHA_ESCURA),
-        (interior.right-fs-1, interior.bottom-fs-8, fs+8, FOLHA),
-        (interior.right-fs-24, interior.bottom-fs+12, fs+4, FOLHA_CLARA),
-        (interior.right-fs-45, interior.bottom-fs+20, fs, FOLHA_ESCURA),
-    ]
-    for fx, fy, fsize, cor in folhagem:
-        desenhar_folha_pixel(superficie, fx, fy, fsize, cor)
-
+    """Fundo com aparência de tronco antigo, profundidade e textura pixelada."""
+    painel = painel_menu_rect
+    # sombra projetada e silhueta de tronco
+    pygame.draw.rect(superficie, (10, 6, 3), painel.move(11, 14))
+    pygame.draw.rect(superficie, MADEIRA_0, painel.move(5, 7))
+    pygame.draw.rect(superficie, MADEIRA_1, painel)
+    borda = painel.inflate(-8, -8)
+    pygame.draw.rect(superficie, MADEIRA_4, borda, 4)
+    pygame.draw.rect(superficie, OURO_SOMBRA, painel.inflate(-17,-17), 3)
+    interior = painel.inflate(-25, -25)
+    pygame.draw.rect(superficie, MADEIRA_2, interior)
+    # faixas verticais do tronco e luz lateral
+    cx = interior.centerx
+    pygame.draw.rect(superficie, MADEIRA_1, (cx-int(interior.width*.13), interior.top,
+                                             int(interior.width*.26), interior.height))
+    pygame.draw.rect(superficie, MADEIRA_3, (cx-int(interior.width*.105), interior.top,
+                                             int(interior.width*.21), interior.height))
+    pygame.draw.rect(superficie, MADEIRA_4, (cx-int(interior.width*.085), interior.top,
+                                             max(3,int(interior.width*.018)), interior.height))
+    pygame.draw.rect(superficie, MADEIRA_1, (interior.left+5, interior.top+5, 4, interior.height-10))
+    pygame.draw.rect(superficie, MADEIRA_5, (interior.right-10, interior.top+6, 3, interior.height-12))
+    _desenhar_tabuas(superficie, interior, 17, 12)
+    # raízes pixeladas na base, atrás das placas
+    base = interior.bottom-12
+    for lado in (-1,1):
+        x0 = cx + lado*int(interior.width*.08)
+        x1 = cx + lado*int(interior.width*.34)
+        pygame.draw.lines(superficie, MADEIRA_1, False,
+                          [(x0,base-20),(x0+lado*18,base-8),(x1,base),(x1+lado*18,base)], 9)
+        pygame.draw.lines(superficie, MADEIRA_4, False,
+                          [(x0,base-24),(x0+lado*18,base-12),(x1,base-4)], 3)
+    # placas/cantoneiras nos quatro cantos
+    c=max(10,int(min(painel.size)*.028))
+    for xx,yy,sx,sy in ((painel.left+9,painel.top+9,1,1),
+                        (painel.right-9,painel.top+9,-1,1),
+                        (painel.left+9,painel.bottom-9,1,-1),
+                        (painel.right-9,painel.bottom-9,-1,-1)):
+        pygame.draw.rect(superficie, OURO_SOMBRA,(xx-2,yy-2,c,c))
+        pygame.draw.rect(superficie, OURO,(xx,yy,c-3,4))
+        pygame.draw.rect(superficie, OURO,(xx,yy,4,c-3))
+        pygame.draw.rect(superficie, OURO_LUZ,(xx+3,yy+3,3,3))
     return painel, interior
 
 
+def desenhar_placa_titulo(superficie, rect, texto):
+    """Placa superior inspirada na referência: tábuas sobrepostas e brilho."""
+    pygame.draw.rect(superficie, (10,5,2), rect.move(7,9))
+    pygame.draw.rect(superficie, MADEIRA_0, rect)
+    pygame.draw.rect(superficie, MADEIRA_4, rect.inflate(-5,-5), 4)
+    pygame.draw.rect(superficie, OURO_SOMBRA, rect.inflate(-12,-12), 3)
+    miolo=rect.inflate(-18,-18)
+    pygame.draw.rect(superficie, MADEIRA_3, miolo)
+    _desenhar_tabuas(superficie, miolo, 41, 5)
+    pygame.draw.line(superficie, MADEIRA_5,(miolo.left+8,miolo.top+5),(miolo.right-8,miolo.top+5),3)
+    pygame.draw.line(superficie, MADEIRA_1,(miolo.left+8,miolo.bottom-5),(miolo.right-8,miolo.bottom-5),3)
+    # rebites metálicos
+    for x in (rect.left+12,rect.right-18):
+        for y in (rect.top+12,rect.bottom-18):
+            pygame.draw.rect(superficie, OURO_SOMBRA,(x,y,7,7))
+            pygame.draw.rect(superficie, OURO_LUZ,(x+1,y+1,3,2))
+    desenhar_texto_pixel(superficie,texto,fonte_titulo,rect.center,OURO_LUZ)
+
+
 def desenhar_corda_placa(superficie, rect, hover=False):
-    """Duas cordas formando o V característico da imagem."""
-    topo = rect.top
-    cx = rect.centerx
-    gancho_y = max(0, topo - int(rect.height * .28))
-    esp = int(rect.width * .31)
-
-    pygame.draw.line(superficie, (36, 20, 10),
-                     (cx, gancho_y), (rect.left + esp, topo), 7)
-    pygame.draw.line(superficie, (151, 92, 43),
-                     (cx, gancho_y), (rect.left + esp, topo), 3)
-    pygame.draw.line(superficie, (36, 20, 10),
-                     (cx, gancho_y), (rect.right - esp, topo), 7)
-    pygame.draw.line(superficie, (151, 92, 43),
-                     (cx, gancho_y), (rect.right - esp, topo), 3)
-
-    pygame.draw.rect(superficie, (22, 12, 6), (cx-6, gancho_y-5, 12, 12))
-    pygame.draw.rect(superficie,
-                     DOURADO_CLARO if hover else (181, 132, 48),
-                     (cx-3, gancho_y-5, 6, 8))
+    cx, topo = rect.centerx, rect.top
+    y_ancora = topo - max(15, int(rect.height * .18))
+    abertura = int(rect.width * .27)
+    for x in (rect.left + abertura, rect.right - abertura):
+        pygame.draw.line(superficie, (28, 15, 8), (cx, y_ancora), (x, topo+2), 7)
+        pygame.draw.line(superficie, (173, 119, 57), (cx-1, y_ancora), (x, topo+1), 3)
+    pygame.draw.rect(superficie, MADEIRA_0, (cx-7, y_ancora-5, 14, 13))
+    pygame.draw.rect(superficie, OURO_LUZ if hover else OURO, (cx-3, y_ancora-4, 6, 9))
 
 
-def desenhar_placa_avatar_referencia(superficie, rect, bloqueada=False,
-                                      hover=False, avatar=None):
-    """Placa quadrada: todas as opções usam exatamente o mesmo tamanho."""
-    desenhar_corda_placa(superficie, rect, hover)
-
-    # Sombra grossa e recortada, mantendo o visual pixelado.
-    pygame.draw.rect(superficie, (18, 8, 3), rect.move(7, 9))
-    pygame.draw.rect(superficie, (39, 17, 6), rect)
-
-    # Madeira escura, no mesmo estilo do tronco principal.
-    interior = rect.inflate(-11, -11)
-    pygame.draw.rect(superficie, (72, 30, 10), interior)
-
-    # Linhas verticais da casca — principal mudança solicitada.
-    passo = max(18, interior.width // 6)
-    for i in range(-1, 8):
-        x = interior.left + i * passo
-        pygame.draw.rect(superficie, (43, 17, 5),
-                         (x, interior.top, max(5, passo//7), interior.height))
-        pygame.draw.rect(superficie, (111, 45, 14),
-                         (x + max(7, passo//4), interior.top + 5,
-                          max(3, passo//13), interior.height - 10))
-
-    # Veios curtos e quebrados.
-    for i in range(5):
-        y = interior.top + 16 + i * max(18, interior.height//5)
-        x = interior.left + 9 + (i % 2)*13
-        w = max(16, interior.width - 35 - (i%3)*18)
-        pygame.draw.rect(superficie, (48, 19, 6), (x, y, w, 3))
-        pygame.draw.rect(superficie, (133, 54, 17),
-                         (x+7, y-2, max(5,w//5), 2))
-
-    # Pequenas rachaduras verticais para casar com o tronco.
-    rachaduras = [(.22,.08,.18),(.47,.26,.25),(.73,.10,.20),(.88,.42,.29)]
-    for fx, fy, comprimento in rachaduras:
-        x = interior.left + int(interior.width*fx)
-        y = interior.top + int(interior.height*fy)
-        h = int(interior.height*comprimento)
-        pygame.draw.rect(superficie, (37, 14, 4), (x, y, 4, h))
-        pygame.draw.rect(superficie, (119, 47, 14), (x+6, y+8, 2, max(5,h-20)))
-
-    # Moldura dourada fina, como na referência.
-    pygame.draw.rect(superficie, DOURADO, rect, width=5)
-    pygame.draw.rect(superficie, DOURADO_CLARO,
-                     rect.inflate(-9, -9), width=2)
-
-    # Folhas pequenas apenas nos cantos, sem esconder a textura.
-    fs = max(9, int(min(LARGURA, ALTURA)*.012))
-    desenhar_folha_pixel(superficie, rect.left-3, rect.top-2, fs, FOLHA)
-    desenhar_folha_pixel(superficie, rect.right-fs-3, rect.bottom-fs-5, fs, FOLHA_CLARA)
-
-    if hover:
-        pygame.draw.rect(superficie, (255, 223, 108), rect.inflate(7, 7), width=3)
-
+def desenhar_placa_avatar_referencia(superficie, rect, bloqueada=False, hover=False, avatar=None):
+    """Placa de madeira pendurada, com tábuas, relevo, luz e vinhas nos cantos."""
+    desenhar_corda_placa(superficie,rect,hover)
+    pygame.draw.rect(superficie,(9,5,3),rect.move(7,9))
+    pygame.draw.rect(superficie,MADEIRA_0,rect)
+    pygame.draw.rect(superficie,MADEIRA_4,rect.inflate(-5,-5),4)
+    pygame.draw.rect(superficie,OURO_SOMBRA,rect.inflate(-11,-11),2)
+    inner=rect.inflate(-17,-17)
+    pygame.draw.rect(superficie,MADEIRA_2,inner)
+    # três tábuas horizontais com chanfro e veio
+    h=max(5,inner.height//3)
+    for i in range(3):
+        board=pygame.Rect(inner.left+3,inner.top+i*h,inner.width-6,h+2)
+        pygame.draw.rect(superficie,MADEIRA_1,board.move(0,3))
+        pygame.draw.rect(superficie,MADEIRA_3,board)
+        pygame.draw.line(superficie,MADEIRA_5,(board.left+5,board.top+3),(board.right-7,board.top+3),2)
+        pygame.draw.line(superficie,MADEIRA_1,(board.left+5,board.bottom-3),(board.right-7,board.bottom-3),2)
+        _desenhar_tabuas(superficie,board,100+i,2)
+    # moldura interna e rebites de bronze
+    pygame.draw.rect(superficie,OURO_SOMBRA,inner,2)
+    for px,py in ((rect.left+9,rect.top+9),(rect.right-15,rect.top+9),
+                  (rect.left+9,rect.bottom-15),(rect.right-15,rect.bottom-15)):
+        pygame.draw.rect(superficie,MADEIRA_1,(px+1,py+2,7,7))
+        pygame.draw.rect(superficie,OURO,(px,py,6,6))
+        pygame.draw.rect(superficie,OURO_LUZ,(px+1,py+1,2,2))
+    # pequenas vinhas decorativas nos cantos, sem cobrir a área do personagem
+    t=max(10,int(rect.width*.13))
+    desenhar_folha_pixel(superficie,rect.left+5,rect.top+8,t,VERDE_3,1)
+    desenhar_folha_pixel(superficie,rect.right-t-5,rect.bottom-t-7,t,VERDE_2,-1)
     if bloqueada:
-        # Escurecimento leve, deixando a madeira ainda visível.
-        camada = pygame.Surface(rect.size, pygame.SRCALPHA)
-        camada.fill((10, 5, 2, 74))
-        superficie.blit(camada, rect.topleft)
-
-        # Texto central em duas linhas, com mais respiro dentro do quadrado.
-        desenhar_texto_pixel(
-            superficie, "DESBLOQUEIE", fonte_pequena,
-            (rect.centerx, rect.centery - int(rect.height*.10)), DOURADO_CLARO
-        )
-        desenhar_texto_pixel(
-            superficie, "EM BREVE", fonte_pequena,
-            (rect.centerx, rect.centery + int(rect.height*.11)), CREME
-        )
+        cx,cy=rect.center; r=max(14,int(rect.width*.105))
+        pygame.draw.rect(superficie,MADEIRA_1,(cx-r,cy-r,r*2,r*2))
+        pygame.draw.rect(superficie,OURO_SOMBRA,(cx-r,cy-r,r*2,r*2),3)
+        pygame.draw.rect(superficie,OURO,(cx-r//2,cy-r//5,r,r))
+        pygame.draw.rect(superficie,OURO_LUZ,(cx-r//3,cy-r//2,max(4,r//2),r//2),3)
+        desenhar_texto_pixel(superficie,"DESBLOQUEIE",fonte_pequena,(cx,rect.bottom-int(rect.height*.24)),CREME)
+        desenhar_texto_pixel(superficie,"EM BREVE",fonte_pequena,(cx,rect.bottom-int(rect.height*.13)),OURO_LUZ)
     elif avatar is not None:
-        imagem = avatar["idle_dir"]
-        margem = int(rect.width * .10)
-        tam = min(rect.width - margem*2, rect.height - margem*2)
-        imagem = pygame.transform.scale(imagem, (tam, tam))
-        superficie.blit(imagem, imagem.get_rect(center=rect.center))
-
-
-def desenhar_botao_jogo_referencia(superficie, rect, texto,
-                                   hover=False, seta=False):
-    """Botão compacto; para CONTINUAR recebe destaque visual maior."""
-    sombra = rect.move(6, 8)
-    pygame.draw.rect(superficie, (14, 24, 7), sombra)
-
-    # Base verde-musgo inspirada no botão da referência.
-    pygame.draw.rect(superficie, (39, 69, 22), rect)
-    interior = rect.inflate(-10, -10)
-    pygame.draw.rect(superficie, (72, 105, 42), interior)
-
-    # Faixas de madeira/folhagem muito discretas, todas contidas na placa.
-    passo = max(22, interior.width // 7)
-    for i in range(0, 8):
-        bx = interior.left + i * passo
-        pygame.draw.rect(
-            superficie, (48, 76, 26),
-            (bx, interior.top + 4, max(4, passo // 9),
-             max(4, interior.height - 8))
-        )
-        pygame.draw.rect(
-            superficie, (96, 130, 51),
-            (bx + max(5, passo // 4), interior.top + 6,
-             max(2, passo // 14), max(4, interior.height - 12))
-        )
-
-    pygame.draw.rect(superficie, (27, 50, 15), interior, width=3)
-    pygame.draw.rect(superficie, (111, 147, 59), rect, width=4)
-    pygame.draw.rect(superficie, (158, 184, 82),
-                     rect.inflate(-8, -8), width=2)
-
-    centro_x = rect.left + int(rect.width*.40) if seta else rect.centerx
-    desenhar_texto_pixel(
-        superficie, texto, fonte_menu,
-        (centro_x, rect.centery), DOURADO_CLARO
-    )
-
-    if seta:
-        cx = rect.right - int(rect.width*.13)
-        cy = rect.centery
-        pts = [
-            (cx-16,cy-8),(cx,cy-8),(cx,cy-15),(cx+20,cy),
-            (cx,cy+15),(cx,cy+8),(cx-16,cy+8)
-        ]
-        pygame.draw.polygon(superficie, (20, 39, 8),
-                            [(x+2,y+3) for x,y in pts])
-        pygame.draw.polygon(superficie, (137, 197, 57), pts)
-        pygame.draw.rect(superficie, (181, 224, 87),
-                         (cx-10, cy-4, 10, 3))
-
+        img=avatar["idle_dir"]
+        limite=int(min(rect.width,rect.height)*.65)
+        escala=min(limite/img.get_width(),limite/img.get_height())
+        img=pygame.transform.scale(img,(max(1,int(img.get_width()*escala)),max(1,int(img.get_height()*escala))))
+        superficie.blit(img,img.get_rect(center=(rect.centerx,rect.centery+2)))
+        pygame.draw.rect(superficie,OURO_LUZ,rect.inflate(-5,-5),2)
     if hover:
-        pygame.draw.rect(superficie, (214, 239, 126),
-                         rect.inflate(6, 6), width=3)
+        pygame.draw.rect(superficie,OURO_LUZ,rect.inflate(8,8),3)
+        pygame.draw.rect(superficie,OURO,rect.inflate(14,14),2)
 
 
-# Folhas móveis removidas: a decoração vegetal fica somente nas madeiras.
+def desenhar_botao_jogo_referencia(superficie, rect, texto, hover=False, seta=False):
+    """Botões CONTINUAR/VOLTAR com a mesma madeira trabalhada das placas."""
+    pygame.draw.rect(superficie,(9,5,3),rect.move(7,9))
+    pygame.draw.rect(superficie,MADEIRA_0,rect)
+    pygame.draw.rect(superficie,MADEIRA_4,rect.inflate(-5,-5),4)
+    inner=rect.inflate(-12,-12)
+    pygame.draw.rect(superficie,MADEIRA_3,inner)
+    _desenhar_tabuas(superficie,inner,73,4)
+    pygame.draw.line(superficie,OURO_LUZ,(rect.left+12,rect.top+7),(rect.right-12,rect.top+7),2)
+    pygame.draw.line(superficie,MADEIRA_1,(rect.left+12,rect.bottom-7),(rect.right-12,rect.bottom-7),3)
+    centro_x=rect.left+int(rect.width*.43) if seta else rect.centerx
+    desenhar_texto_pixel(superficie,texto,fonte_menu,(centro_x,rect.centery),OURO_LUZ)
+    if seta:
+        cx,cy=rect.right-int(rect.width*.14),rect.centery
+        pts=[(cx-13,cy-7),(cx+1,cy-7),(cx+1,cy-14),(cx+18,cy),(cx+1,cy+14),(cx+1,cy+7),(cx-13,cy+7)]
+        pygame.draw.polygon(superficie,MADEIRA_0,[(x+2,y+3) for x,y in pts])
+        pygame.draw.polygon(superficie,VERDE_2,pts)
+        pygame.draw.rect(superficie,VERDE_3,(cx-8,cy-4,9,3))
+    if hover:
+        pygame.draw.rect(superficie,OURO_LUZ,rect.inflate(8,8),3)
+
+
+# ---------------------------------------------------------
+# MAÇÃ DOURADA — usa o sprite enviado, mantendo pixel nítido
+# ---------------------------------------------------------
+caminho_maca = localizar_recurso("Maça.png") or localizar_recurso("Maca.png")
+if caminho_maca is None:
+    caminho_maca = localizar_recurso("Maçã.png")
+try:
+    SPRITE_MACA = pygame.image.load(caminho_maca).convert_alpha() if caminho_maca else None
+except (pygame.error, OSError):
+    SPRITE_MACA = None
+
+
+def desenhar_maca_dourada(superficie, centro, tamanho, hover=False, tempo=0):
+    pulso = int(2 * (1 + math.sin(tempo / 220))) if hover else 0
+    tamanho_final = max(24, int(tamanho * (1.08 if hover else 1.0)) + pulso)
+    if SPRITE_MACA is not None:
+        proporcao = SPRITE_MACA.get_width() / SPRITE_MACA.get_height()
+        h = tamanho_final
+        w = max(1, int(h * proporcao))
+        sprite = pygame.transform.scale(SPRITE_MACA, (w, h))
+        if hover:
+            aura = pygame.Surface((w+34,h+34), pygame.SRCALPHA)
+            pygame.draw.rect(aura, (255,207,55,34), (7,7,w+20,h+20))
+            superficie.blit(aura, aura.get_rect(center=centro))
+        superficie.blit(sprite, sprite.get_rect(center=centro))
+        return sprite.get_rect(center=centro)
+    # Fallback caso o arquivo de sprite não esteja disponível
+    cx, cy = centro
+    px = max(3, tamanho_final//8)
+    pts = [(cx-2*px,cy-2*px),(cx-px,cy-3*px),(cx,cy-2*px),
+           (cx+px,cy-3*px),(cx+2*px,cy-2*px),(cx+3*px,cy-px),
+           (cx+3*px,cy+px),(cx+2*px,cy+2*px),(cx+px,cy+3*px),
+           (cx-2*px,cy+3*px),(cx-3*px,cy+2*px),(cx-4*px,cy),
+           (cx-3*px,cy-px)]
+    pygame.draw.polygon(superficie, (92,49,8), [(x+3,y+4) for x,y in pts])
+    pygame.draw.polygon(superficie, (255,185,20), pts)
+    pygame.draw.rect(superficie, (255,245,139), (cx-2*px,cy-px,px,2*px))
+    return pygame.Rect(cx-tamanho_final//2,cy-tamanho_final//2,tamanho_final,tamanho_final)
+
+
 def atualizar_folhas_menu(tempo_atual):
     pass
 
@@ -1378,79 +1408,47 @@ def desenhar_folhas_menu(superficie):
 
 
 # ---------------------------------------------------------
-# POSIÇÕES EXATAS — baseadas na composição da referência
+# LAYOUT RESPONSIVO DO MENU
 # ---------------------------------------------------------
-
 painel_menu_rect = pygame.Rect(
-    int(LARGURA * .475),
-    int(ALTURA * .245),
-    int(LARGURA * .475),
-    int(ALTURA * .475)
+    int(LARGURA*.505), int(ALTURA*.235),
+    int(LARGURA*.445), int(ALTURA*.535)
 )
-
-# Quatro quadrados iguais, posicionados nos quatro cantos internos
-# do painel, como na referência enviada.
-slot_side = int(min(LARGURA * .125, ALTURA * .145))
-
-margem_x = max(18, int(painel_menu_rect.width * .075))
-margem_y = max(18, int(painel_menu_rect.height * .095))
-
+margem_x = max(18, int(painel_menu_rect.width*.075))
+margem_y = max(18, int(painel_menu_rect.height*.105))
+gap_placas = max(14, int(min(painel_menu_rect.size)*.055))
+slot_side = min(
+    int((painel_menu_rect.width-2*margem_x-gap_placas)/2),
+    int((painel_menu_rect.height-2*margem_y-gap_placas)/2)
+)
+conjunto_w = slot_side*2+gap_placas
+conjunto_h = slot_side*2+gap_placas
+inicio_placas_x = painel_menu_rect.centerx-conjunto_w//2
+inicio_placas_y = painel_menu_rect.centery-conjunto_h//2
 posicoes_placas = [
-    (painel_menu_rect.left + margem_x,
-     painel_menu_rect.top + margem_y),
-    (painel_menu_rect.right - margem_x - slot_side,
-     painel_menu_rect.top + margem_y),
-    (painel_menu_rect.left + margem_x,
-     painel_menu_rect.bottom - margem_y - slot_side),
-    (painel_menu_rect.right - margem_x - slot_side,
-     painel_menu_rect.bottom - margem_y - slot_side),
+    (inicio_placas_x,inicio_placas_y),
+    (inicio_placas_x+slot_side+gap_placas,inicio_placas_y),
+    (inicio_placas_x,inicio_placas_y+slot_side+gap_placas),
+    (inicio_placas_x+slot_side+gap_placas,inicio_placas_y+slot_side+gap_placas)
 ]
+botoes = [pygame.Rect(x,y,slot_side,slot_side) for x,y in posicoes_placas]
 
-botoes = [
-    pygame.Rect(x, y, slot_side, slot_side)
-    for x, y in posicoes_placas
-]
-
-# Personagem grande à esquerda, agora totalmente estática.
-tamanho_avatar_grande = int(ALTURA * .38)
+tamanho_avatar_grande = int(ALTURA*.39)
 avatar_escolhido = lista_avatares[3]
-
-# Placa do título: somente o espaço necessário para a frase.
 titulo_texto = "ESCOLHA SEU AVATAR!"
 titulo_texto_w, titulo_texto_h = fonte_titulo.size(titulo_texto)
-placa_titulo_w = min(
-    int(LARGURA * .43),
-    titulo_texto_w + int(LARGURA * .055)
-)
-placa_titulo_h = max(
-    int(ALTURA * .075),
-    titulo_texto_h + int(ALTURA * .025)
-)
-placa_titulo = pygame.Rect(
-    (LARGURA - placa_titulo_w) // 2,
-    int(ALTURA * .065),
-    placa_titulo_w,
-    placa_titulo_h
-)
+placa_titulo_w = min(int(LARGURA*.48), titulo_texto_w+int(LARGURA*.065))
+placa_titulo_h = max(int(ALTURA*.085), titulo_texto_h+int(ALTURA*.035))
+placa_titulo = pygame.Rect((LARGURA-placa_titulo_w)//2,
+                           int(ALTURA*.055), placa_titulo_w, placa_titulo_h)
 
-# CONTINUAR maior e com mais destaque, sem madeira sobrando dos lados.
 continuar_texto_w, continuar_texto_h = fonte_menu.size("CONTINUAR")
-botao_continuar_w = max(
-    int(LARGURA * .27),
-    continuar_texto_w + int(LARGURA * .085)
-)
-botao_continuar_h = max(
-    int(ALTURA * .09),
-    continuar_texto_h + int(ALTURA * .035)
-)
+botao_continuar_w = max(int(LARGURA*.225), continuar_texto_w+int(LARGURA*.055))
+botao_continuar_h = max(int(ALTURA*.085), continuar_texto_h+int(ALTURA*.035))
 botao_continuar_menu = pygame.Rect(
-    int(LARGURA * .69),
-    int(ALTURA * .84),
-    botao_continuar_w,
-    botao_continuar_h
+    int(LARGURA*.695), int(ALTURA*.835), botao_continuar_w, botao_continuar_h
 )
 
-# Animações do menu
 tempo_inicio_oi = pygame.time.get_ticks()
 duracao_oi = 1800
 tempo_ultimo_piscar = pygame.time.get_ticks()
@@ -1472,9 +1470,9 @@ def pegar_imagem_avatar(avatar, piscando=False):
 def pegar_frame_oi(avatar, tempo):
     if "wave_dir" in avatar and len(avatar["wave_dir"]) > 0:
         frames_oi = avatar["wave_dir"]
-        indice = int(tempo / 160) % len(frames_oi)
-        return frames_oi[indice]
+        return frames_oi[int(tempo/160) % len(frames_oi)]
     return avatar["idle_dir"]
+
 
 # =========================================================
 # ESTADO DO GAMEPLAY
@@ -1541,84 +1539,52 @@ while True:
         tempo_atual = pygame.time.get_ticks()
         mouse_pos = pygame.mouse.get_pos()
 
-        # -------------------------------------------------
-        # FUNDO — blur forte como na referência
-        # -------------------------------------------------
+        # FUNDO com contraste controlado para destacar a interface
         tela.blit(fundo_menu_blur, (0, 0))
-
-        # leve vinheta/escurecimento para destacar a UI
         camada_escura = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-        camada_escura.fill((8, 10, 5, 38))
+        camada_escura.fill((8, 12, 7, 52))
         tela.blit(camada_escura, (0, 0))
 
-        # -------------------------------------------------
-        # TÍTULO — placa compacta, sem madeira sobrando
-        # -------------------------------------------------
-        pygame.draw.rect(tela, (18, 8, 3), placa_titulo.move(5, 7))
-        pygame.draw.rect(tela, (48, 20, 7), placa_titulo)
-        titulo_interior = placa_titulo.inflate(-10, -10)
-        pygame.draw.rect(tela, (83, 35, 11), titulo_interior)
+        # Moldura do título
+        desenhar_placa_titulo(tela, placa_titulo, titulo_texto)
 
-        # Veios verticais curtos, contidos dentro da própria placa.
-        passo_titulo = max(18, titulo_interior.width // 7)
-        for i in range(0, 8):
-            tx = titulo_interior.left + i * passo_titulo
-            pygame.draw.rect(
-                tela, (48, 18, 5),
-                (tx, titulo_interior.top + 4, max(4, passo_titulo // 8),
-                 max(4, titulo_interior.height - 8))
-            )
-            pygame.draw.rect(
-                tela, (125, 57, 17),
-                (tx + max(5, passo_titulo // 4), titulo_interior.top + 7,
-                 max(2, passo_titulo // 14), max(4, titulo_interior.height - 14))
-            )
-
-        pygame.draw.rect(tela, DOURADO, placa_titulo, width=4)
-        pygame.draw.rect(tela, DOURADO_CLARO,
-                         placa_titulo.inflate(-8, -8), width=2)
-        desenhar_texto_pixel(
-            tela, titulo_texto, fonte_titulo, placa_titulo.center, DOURADO_CLARO
-        )
-
-        # -------------------------------------------------
-        # GRANDE QUADRO DE MADEIRA
-        # -------------------------------------------------
+        # Painel principal e folhagens
         desenhar_painel_madeira_referencia(tela)
+        desenhar_vinhas_madeira(tela, painel_menu_rect)
 
-        # -------------------------------------------------
-        # AVATAR GRANDE À ESQUERDA — TOTALMENTE PARADO
-        # -------------------------------------------------
-        # Uma única imagem idle: sem balanço, sem piscada e sem animação de entrada.
-        mensagem_bloqueado = False
-        avatar_principal = avatar_escolhido["idle_dir"]
+        # Avatar em destaque à esquerda
         avatar_principal = pygame.transform.scale(
-            avatar_principal, (tamanho_avatar_grande, tamanho_avatar_grande)
+            avatar_escolhido["idle_dir"],
+            (tamanho_avatar_grande, tamanho_avatar_grande)
         )
         avatar_principal_rect = avatar_principal.get_rect(
-            midbottom=(int(LARGURA*.205), int(ALTURA*.84))
+            midbottom=(int(LARGURA*.205), int(ALTURA*.855))
         )
-        tela.blit(avatar_principal, avatar_principal_rect)
+        if not mensagem_bloqueado:
+            # sombra suave no chão para ancorar o personagem
+            sombra_avatar = pygame.Surface((int(tamanho_avatar_grande*.72), 24), pygame.SRCALPHA)
+            pygame.draw.ellipse(sombra_avatar, (8, 5, 3, 105), sombra_avatar.get_rect())
+            tela.blit(sombra_avatar, sombra_avatar.get_rect(
+                midbottom=(avatar_principal_rect.centerx, avatar_principal_rect.bottom+3)))
+            tela.blit(avatar_principal, avatar_principal_rect)
 
-        # -------------------------------------------------
-        # QUATRO CARTÕES
-        # -------------------------------------------------
+        # Quatro placas simétricas
         for i, botao in enumerate(botoes):
             hover = botao.collidepoint(mouse_pos)
-            rect = botao.inflate(int(botao.width*.045), int(botao.height*.045)) if hover else botao
-            if hover:
-                rect.center = botao.center
-
+            rect = botao.inflate(8, 8) if hover else botao
+            rect.center = botao.center
             desenhar_placa_avatar_referencia(
-                tela, rect,
-                bloqueada=(i != 3),
-                hover=hover,
+                tela, rect, bloqueada=(i != 3), hover=hover,
                 avatar=lista_avatares[3] if i == 3 else None
             )
 
-        # -------------------------------------------------
-        # CONTINUAR
-        # -------------------------------------------------
+        if mensagem_bloqueado:
+            placa_bloqueio = pygame.Rect(
+                int(LARGURA*.105), int(ALTURA*.40),
+                int(LARGURA*.27), int(ALTURA*.14)
+            )
+            desenhar_botao_jogo_referencia(tela, placa_bloqueio, "EM BREVE")
+
         hover_continuar = botao_continuar_menu.collidepoint(mouse_pos)
         desenhar_botao_jogo_referencia(
             tela, botao_continuar_menu, "CONTINUAR",
@@ -1708,6 +1674,8 @@ while True:
     # =====================================================
 
     voltar_para_menu = False
+    transicao_maca = False
+    pagina_branca = False
 
     while not voltar_para_menu:
 
@@ -1721,6 +1689,14 @@ while True:
         tela.blit(
             fundo,
             (0, 0)
+        )
+
+        # Maçã dourada brilhante no centro da árvore; cresce no hover.
+        maca_centro = (int(LARGURA * .57), int(ALTURA * .39))
+        maca_hover = pygame.Rect(maca_centro[0]-int(min(LARGURA, ALTURA)*.07), maca_centro[1]-int(min(LARGURA, ALTURA)*.09), int(min(LARGURA, ALTURA)*.14), int(min(LARGURA, ALTURA)*.18)).collidepoint(mouse_pos)
+        maca_rect = desenhar_maca_dourada(
+            tela, maca_centro, int(min(LARGURA, ALTURA) * .075),
+            hover=maca_hover, tempo=tempo_atual
         )
 
         # -------------------------------------------------
@@ -1744,6 +1720,14 @@ while True:
             hover=hover_voltar,
             seta=False
         )
+        # Seta verde apontada para a esquerda, dentro da placa VOLTAR.
+        ax = botao_voltar.left + int(botao_voltar.width * .16)
+        ay = botao_voltar.centery
+        pts_voltar = [(ax+13, ay-8), (ax, ay-8), (ax, ay-15),
+                      (ax-18, ay), (ax, ay+15), (ax, ay+8), (ax+13, ay+8)]
+        pygame.draw.polygon(tela, (35, 17, 5), [(xx+2, yy+3) for xx, yy in pts_voltar])
+        pygame.draw.polygon(tela, (121, 184, 42), pts_voltar)
+        pygame.draw.rect(tela, (157, 218, 69), (ax-8, ay-4, 8, 3))
 
         # -------------------------------------------------
         # EVENTOS
@@ -1776,6 +1760,41 @@ while True:
             if evento.type == pygame.MOUSEBUTTONDOWN:
 
                 if evento.button == 1:
+
+                    if maca_rect.collidepoint(evento.pos):
+                        transicao_maca = True
+                        inicio_transicao = pygame.time.get_ticks()
+                        duracao_transicao = 900
+                        while pygame.time.get_ticks() - inicio_transicao < duracao_transicao:
+                            decorrido = pygame.time.get_ticks() - inicio_transicao
+                            progresso = decorrido / duracao_transicao
+                            tela.blit(fundo, (0, 0))
+                            tam = int(min(LARGURA, ALTURA) * (.08 + progresso * 1.6))
+                            desenhar_maca_dourada(tela, (LARGURA//2, ALTURA//2), tam, hover=True, tempo=decorrido)
+                            # A imagem branca invade a tela conforme entramos na maçã.
+                            branco = pygame.Surface((LARGURA, ALTURA))
+                            branco.fill((255, 255, 255))
+                            branco.set_alpha(int(255 * max(0, (progresso - .45) / .55)))
+                            tela.blit(branco, (0, 0))
+                            pygame.display.flip()
+                            relogio.tick(60)
+                        # Página de destino provisória: branca, aguardando conteúdo futuro.
+                        tela.fill((255, 255, 255))
+                        pygame.display.flip()
+                        aguardando_pagina = True
+                        while aguardando_pagina:
+                            for ev_pagina in pygame.event.get():
+                                if ev_pagina.type == pygame.QUIT:
+                                    pygame.quit(); sys.exit()
+                                if ev_pagina.type == pygame.KEYDOWN and ev_pagina.key == pygame.K_ESCAPE:
+                                    aguardando_pagina = False
+                                    voltar_para_menu = True
+                                if ev_pagina.type == pygame.MOUSEBUTTONDOWN and ev_pagina.button == 1:
+                                    aguardando_pagina = False
+                                    voltar_para_menu = True
+                            tela.fill((255, 255, 255))
+                            pygame.display.flip()
+                            relogio.tick(60)
 
                     if botao_voltar.collidepoint(
                         evento.pos
